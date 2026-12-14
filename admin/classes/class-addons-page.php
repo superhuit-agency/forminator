@@ -31,6 +31,11 @@ class Forminator_Admin_Addons_Page {
 	const GEOLOCATION_PID = 4276231;
 
 	/**
+	 * Form View Add-on Project ID
+	 */
+	const VIEWS_PID = 4779406;
+
+	/**
 	 * Extension Pack Add-on Project ID
 	 */
 	const EXTENSION_PACK_PID = 4262971; // TODO: This should be replaced with actual PID when available.
@@ -386,6 +391,9 @@ class Forminator_Admin_Addons_Page {
 			case self::EXTENSION_PACK_PID:
 				$addon_slug = 'extension-pack';
 				break;
+			case self::VIEWS_PID:
+				$addon_slug = 'views';
+				break;
 			default:
 				$addon_slug = '';
 				break;
@@ -492,8 +500,8 @@ class Forminator_Admin_Addons_Page {
 	}
 
 	/**
-	 * Replace the addon name, info, features from static addon.
-	 * To display the translated content.
+	 * Replace the addon name, info, features, and logo from the static addon.
+	 * To display the translated content and the bundled logo.
 	 *
 	 * @since 1.31
 	 *
@@ -512,6 +520,15 @@ class Forminator_Admin_Addons_Page {
 						$project->is_free = true;
 					}
 					$project->has_config = ! empty( $addon->has_config );
+					if ( ! empty( $addon->url->thumbnail ) ) {
+						if ( ! is_object( $project->url ) ) {
+							$project->url = new stdClass();
+						} else {
+							// Shallow clone of the project still shares this object with the Dashboard cache.
+							$project->url = clone $project->url;
+						}
+						$project->url->thumbnail = $addon->url->thumbnail;
+					}
 				}
 			}
 		}
@@ -535,7 +552,7 @@ class Forminator_Admin_Addons_Page {
 		$res = array();
 		if ( class_exists( 'WPMUDEV_Dashboard' ) ) {
 			$project_info = WPMUDEV_Dashboard::$site->get_project_info( $pid, $fetch_full );
-			if ( ! empty( $project_info ) ) {
+			if ( ! empty( $project_info->pid ) ) {
 				$res = clone $project_info;
 
 				// Override the content from plugin to load the translated content.
@@ -570,7 +587,7 @@ class Forminator_Admin_Addons_Page {
 			esc_html__( 'Use conditional logic to process payments based on form input field values.', 'forminator' ),
 		);
 		$stripe_addon->url               = (object) array(
-			'thumbnail' => esc_url( forminator_plugin_url() . 'assets/images/forminator-stripe-logo.png' ),
+			'thumbnail' => esc_url( forminator_plugin_url() . 'assets/images/forminator-stripe-logo@2x.png' ),
 		);
 		$stripe_addon->changelog         = array(
 			array(
@@ -668,10 +685,41 @@ class Forminator_Admin_Addons_Page {
 		);
 		$extension_pack_addon->pro_url           = 'https://wpmudev.com/project/forminator-pro/?utm_source=forminator&utm_medium=plugin&utm_campaign=forminator_extension-pack-addon';
 
+		// Form View Add-on.
+		$views_addon                    = new stdClass();
+		$views_addon->pid               = self::VIEWS_PID;
+		$views_addon->name              = esc_html__( 'Form View Add-on', 'forminator' );
+		$views_addon->info              = esc_html__( 'Display your form submissions on your site. Build a searchable table of entries from any form and let visitors open each entry to see its full details.', 'forminator' );
+		$views_addon->version_latest    = '1.0';
+		$views_addon->version_installed = '1.0';
+		$views_addon->is_network_admin  = is_network_admin();
+		$views_addon->has_config        = false;
+		$views_addon->is_hidden         = false;
+		$views_addon->is_installed      = false;
+		$views_addon->features          = array(
+			esc_html__( 'Show submissions from any form in a front-end table.', 'forminator' ),
+			esc_html__( 'Choose which fields appear in the table and which appear only in the detailed view.', 'forminator' ),
+			esc_html__( 'Let visitors search, filter and download entries.', 'forminator' ),
+			esc_html__( 'Show views to everyone or only to logged-in users.', 'forminator' ),
+			esc_html__( 'Match your site automatically, with styles inherited from your theme.', 'forminator' ),
+		);
+		$views_addon->url               = (object) array(
+			'thumbnail' => esc_url( forminator_plugin_url() . 'assets/images/views-logo@2x.png' ),
+		);
+		$views_addon->changelog         = array(
+			array(
+				'time'    => '1796601600',
+				'version' => '1.0',
+				'log'     => '<p>- First public release</p>',
+			),
+		);
+		$views_addon->pro_url           = 'https://wpmudev.com/project/forminator-pro/?utm_source=forminator&utm_medium=plugin&utm_campaign=forminator_views-addon';
+
 		$addons = array(
 			$geo_addon,
 			$pdf_addon,
 			$stripe_addon,
+			$views_addon,
 		);
 
 		if ( ! forminator_form_abandonment_disabled() ) {

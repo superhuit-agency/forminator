@@ -138,7 +138,17 @@ abstract class Forminator_Admin_Page {
 	public function is_edit_page() {
 		global $plugin_page;
 		return ! empty( $plugin_page ) && $this->page_slug === $plugin_page &&
-			in_array( $this->page_slug, array( 'forminator-cform-wizard', 'forminator-poll-wizard', 'forminator-knowledge-wizard', 'forminator-nowrong-wizard' ), true );
+			in_array(
+				$this->page_slug,
+				array(
+					'forminator-cform-wizard',
+					'forminator-poll-wizard',
+					'forminator-knowledge-wizard',
+					'forminator-nowrong-wizard',
+					
+				),
+				true
+			);
 	}
 
 	/**
@@ -610,7 +620,7 @@ abstract class Forminator_Admin_Page {
 			return $classes;
 		}
 
-		$classes = $this->get_sui_body_class();
+		$classes .= ' ' . $this->get_sui_body_class();
 
 		// if accessibility enabled add sui select accessible class.
 		if ( get_option( 'forminator_enable_accessibility', false ) ) {

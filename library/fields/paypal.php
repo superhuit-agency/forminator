@@ -120,7 +120,8 @@ class Forminator_PayPal extends Forminator_Field {
 			'layout'              => 'vertical',
 			'tagline'             => 'true',
 			'shipping_address'    => 'disable',
-			'locale'              => 'en_US',
+			// Empty locale is omitted from the SDK URL, so PayPal uses the visitor's browser language.
+			'locale'              => '',
 			'debug_mode'          => 'disable',
 			'height'              => '40',
 			'product_description' => '',

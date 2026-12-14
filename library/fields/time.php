@@ -597,6 +597,8 @@ class Forminator_Time extends Forminator_Field {
 		$start_limit              = 'twelve' === $type ? $this->get_time_limiter( $field ) : $this->get_time_limiter( $field, 'start', false );
 		$end_limit                = 'twelve' === $type ? $this->get_time_limiter( $field, 'end' ) : $this->get_time_limiter( $field, 'end', false );
 		$default_restrict_message = $this->get_default_restrict_message( $start_limit, $end_limit );
+		$increment_hour           = self::get_property( 'increment_hour', $field, 0 );
+		$increment_minute         = self::get_property( 'increment_minute', $field, 0 );
 		$restrict_message         = self::get_property( 'restrict_message', $field, $default_restrict_message );
 		$restrict_message         = apply_filters(
 			'forminator_time_field_limit_validation_message',
@@ -608,6 +610,13 @@ class Forminator_Time extends Forminator_Field {
 		$messages .= '"' . $this->get_id( $field ) . '-hours": {' . "\n";
 		$min_hour  = ( 'twelve' === $type ) ? '1' : '0';
 		$max_hour  = ( 'twelve' === $type ) ? '12' : '23';
+		$messages .= '"step": "' . forminator_addcslashes(
+			sprintf(/* translators: 1. Increment hour, 2. Hours label. */
+				apply_filters( 'forminator_time_field_hours_step_validation_message', esc_html__( 'Please enter a multiple of %1$s for %2$s.', 'forminator' ) ),
+				$increment_hour,
+				$hours_label
+			)
+		) . '",' . "\n";
 		$messages .= '"min": "' . forminator_addcslashes(
 			sprintf(
 				apply_filters(
@@ -658,6 +667,13 @@ class Forminator_Time extends Forminator_Field {
 
 		// minutes.
 		$messages .= '"' . $this->get_id( $field ) . '-minutes": {' . "\n";
+		$messages .= '"step": "' . forminator_addcslashes(
+			sprintf(/* translators: 1. Increment minute, 2. Minutes label. */
+				apply_filters( 'forminator_time_field_minutes_step_validation_message', esc_html__( 'Please enter a multiple of %1$s for %2$s.', 'forminator' ) ),
+				$increment_minute,
+				$minutes_label
+			)
+		) . '",' . "\n";
 		$messages .= '"min": "' . forminator_addcslashes(
 			sprintf(/* translators: ... */
 				apply_filters( 'forminator_time_field_minutes_min_validation_message', esc_html__( 'Please enter a value greater than or equal to 0 for %1$s.', 'forminator' ) ),
