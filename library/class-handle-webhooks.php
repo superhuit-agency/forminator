@@ -27,7 +27,7 @@ class Forminator_Handle_Webhooks {
 	/**
 	 * Lock values acquired by this request, keyed by entry ID.
 	 *
-	 * @since 1.59.0
+	 * @since 1.58.5
 	 *
 	 * @var array
 	 */

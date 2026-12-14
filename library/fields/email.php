@@ -537,6 +537,8 @@ class Forminator_Email extends Forminator_Field {
 			} else {
 				$data = sanitize_text_field( $data );
 			}
+		} else {
+			$data = '';
 		}
 
 		return apply_filters( 'forminator_field_email_sanitize', $data, $field, $original_data );

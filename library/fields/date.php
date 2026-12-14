@@ -1616,7 +1616,11 @@ class Forminator_Date extends Forminator_Field {
 			}
 		}
 
-		return Forminator_CForm_Front_Action::$prepared_data[ $dependent_field_id . $group_suffix ] ?? ( Forminator_CForm_Front_Action::$prepared_data[ $dependent_field_id ] ?? '' );
+		$date_value = Forminator_CForm_Front_Action::$prepared_data[ $dependent_field_id . $group_suffix ] ?? ( Forminator_CForm_Front_Action::$prepared_data[ $dependent_field_id ] ?? '' );
+		if ( ! empty( $date_value ) && is_array( $date_value ) ) {
+			$date_value = Forminator_Form_Entry_Model::meta_value_to_string( 'date', $date_value );
+		}
+		return $date_value;
 	}
 
 	/**
