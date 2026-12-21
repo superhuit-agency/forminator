@@ -930,6 +930,8 @@ function forminator_get_value_from_form_entry( $element_id, ?Forminator_Form_Mod
 		} elseif ( false !== stripos( $element_id, 'hidden' )
 			&& 'submission_id' === $data[ $element_id ] ) {
 			$value = forminator_get_submission_id( $custom_form, $entry );
+		} elseif ( strpos( $element_id, 'name' ) !== false ) {
+			$value = is_array( $data[ $element_id ] ) ? implode( ' ', array_filter( array_values( $data[ $element_id ] ) ) ) : $data[ $element_id ];
 		} else {
 			$value = $data[ $element_id ];
 		}

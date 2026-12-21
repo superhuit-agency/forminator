@@ -1916,45 +1916,52 @@ function forminator_global_tracking() {
  */
 function forminator_get_capability_definitions() {
 	$capabilities = array(
-		'manage_forminator_modules'      => array(
+		'manage_forminator_modules'          => array(
 			'label'        => __( 'Modules', 'forminator' ),
 			'description'  => __( 'Create, edit, and delete modules (Forms, Polls, Quizzes).', 'forminator' ),
 			'can_tooltip'  => __( 'Can create, edit, and delete modules (Forms, Polls, and Quizzes).', 'forminator' ),
 			'cant_tooltip' => __( 'Can\'t create, edit, and delete modules (Forms, Polls, and Quizzes).', 'forminator' ),
 		),
-		'manage_forminator_templates'    => array(
+		'manage_forminator_templates'        => array(
 			'label'        => __( 'Templates', 'forminator' ),
 			'description'  => __( 'View templates page and manage cloud templates.', 'forminator' ),
 			'can_tooltip'  => __( 'Can create, edit, and delete templates.', 'forminator' ),
 			'cant_tooltip' => __( 'Can\'t create, edit, and delete templates.', 'forminator' ),
 		),
-		'manage_forminator_submissions'  => array(
+		'manage_forminator_submissions'      => array(
 			'label'        => __( 'Submissions', 'forminator' ),
 			'description'  => __( 'Access, export, and delete submissions.', 'forminator' ),
 			'can_tooltip'  => __( 'Can view and delete submissions.', 'forminator' ),
 			'cant_tooltip' => __( 'Can\'t view and delete submissions.', 'forminator' ),
 		),
-		'manage_forminator_addons'       => array(
+		'manage_forminator_submission_views' => array(
+			'label'        => __( 'Form Views', 'forminator' ),
+			'description'  => __( 'Create, edit, and delete form views.', 'forminator' ),
+			'can_tooltip'  => __( 'Can create, edit, and delete form views.', 'forminator' ),
+			'cant_tooltip' => __( 'Can\'t create, edit, and delete form views.', 'forminator' ),
+			'note'         => __( 'A view shows real submissions, and its visibility setting can show them to logged-in users or to every visitor.', 'forminator' ),
+		),
+		'manage_forminator_addons'           => array(
 			'label'        => __( 'Add-ons', 'forminator' ),
 			'description'  => __( 'View, install/uninstall, and configure Add-ons.', 'forminator' ),
 			'can_tooltip'  => __( 'Can configure add-ons.', 'forminator' ),
 			'cant_tooltip' => __( 'Can\'t configure add-ons.', 'forminator' ),
 			'visible'      => ! forminator_addons_disabled(),
 		),
-		'manage_forminator_integrations' => array(
+		'manage_forminator_integrations'     => array(
 			'label'        => __( 'Integrations', 'forminator' ),
 			'description'  => __( 'Access and configure global integrations.', 'forminator' ),
 			'can_tooltip'  => __( 'Can configure integrations.', 'forminator' ),
 			'cant_tooltip' => __( 'Can\'t configure integrations.', 'forminator' ),
 		),
-		'manage_forminator_reports'      => array(
+		'manage_forminator_reports'          => array(
 			'label'        => __( 'Reports', 'forminator' ),
 			'description'  => __( 'View reports and schedule email notifications for modules.', 'forminator' ),
 			'can_tooltip'  => __( 'Can configure reports.', 'forminator' ),
 			'cant_tooltip' => __( 'Can\'t configure reports.', 'forminator' ),
 			'visible'      => forminator_global_tracking(),
 		),
-		'manage_forminator_settings'     => array(
+		'manage_forminator_settings'         => array(
 			'label'         => __( 'Settings', 'forminator' ),
 			'description'   => __( 'Access and configure plugin settings.', 'forminator' ),
 			'can_tooltip'   => __( 'Can configure settings except permissions.', 'forminator' ),
@@ -2001,23 +2008,25 @@ function forminator_get_capabilities() {
  */
 function forminator_get_permission_cap_map() {
 	$permission_map = array(
-		'forminator'                  => 'manage_forminator_modules',
-		'forminator-cform'            => 'manage_forminator_modules',
-		'forminator-cform-wizard'     => 'manage_forminator_modules',
-		'forminator-cform-view'       => 'manage_forminator_modules',
-		'forminator-poll'             => 'manage_forminator_modules',
-		'forminator-poll-wizard'      => 'manage_forminator_modules',
-		'forminator-poll-view'        => 'manage_forminator_modules',
-		'forminator-quiz'             => 'manage_forminator_modules',
-		'forminator-nowrong-wizard'   => 'manage_forminator_modules',
-		'forminator-knowledge-wizard' => 'manage_forminator_modules',
-		'forminator-quiz-view'        => 'manage_forminator_modules',
-		'forminator-entries'          => 'manage_forminator_submissions',
-		'forminator-templates'        => 'manage_forminator_templates',
-		'forminator-addons'           => 'manage_forminator_addons',
-		'forminator-integrations'     => 'manage_forminator_integrations',
-		'forminator-reports'          => 'manage_forminator_reports',
-		'forminator-settings'         => 'manage_forminator_settings',
+		'forminator'                        => 'manage_forminator_modules',
+		'forminator-cform'                  => 'manage_forminator_modules',
+		'forminator-cform-wizard'           => 'manage_forminator_modules',
+		'forminator-cform-view'             => 'manage_forminator_modules',
+		'forminator-poll'                   => 'manage_forminator_modules',
+		'forminator-poll-wizard'            => 'manage_forminator_modules',
+		'forminator-poll-view'              => 'manage_forminator_modules',
+		'forminator-quiz'                   => 'manage_forminator_modules',
+		'forminator-nowrong-wizard'         => 'manage_forminator_modules',
+		'forminator-knowledge-wizard'       => 'manage_forminator_modules',
+		'forminator-quiz-view'              => 'manage_forminator_modules',
+		'forminator-entries'                => 'manage_forminator_submissions',
+		'forminator-submission-views'       => 'manage_forminator_submission_views',
+		
+		'forminator-templates'              => 'manage_forminator_templates',
+		'forminator-addons'                 => 'manage_forminator_addons',
+		'forminator-integrations'           => 'manage_forminator_integrations',
+		'forminator-reports'                => 'manage_forminator_reports',
+		'forminator-settings'               => 'manage_forminator_settings',
 	);
 
 	/**

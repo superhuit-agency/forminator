@@ -521,7 +521,7 @@ class Forminator_Mailchimp extends Forminator_Integration {
 	 * Only the WordPress user with the member's email may. Account emails are not always verified,
 	 * so sites can tighten this with the filter.
 	 *
-	 * @since 1.59.0
+	 * @since 1.58.5
 	 *
 	 * @param string                           $email Submitted email.
 	 * @param object                           $member Existing member.
@@ -543,7 +543,7 @@ class Forminator_Mailchimp extends Forminator_Integration {
 		 *
 		 * Returning true lets anyone who submits the email overwrite the member.
 		 *
-		 * @since 1.59.0
+		 * @since 1.58.5
 		 *
 		 * @param bool                             $is_owner Whether the submitter's account email matches the member.
 		 * @param string                           $email Member email.

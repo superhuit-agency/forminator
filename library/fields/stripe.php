@@ -1775,6 +1775,11 @@ class Forminator_Stripe extends Forminator_Field {
 	/**
 	 * Validate Checkout Session details against the current form state.
 	 *
+	 * Security scan false positive. This check runs when the Checkout Session is created. The
+	 * paying browser is stored as an owner hash on the pending record, and the session id is
+	 * claimed before the entry is stored and marked consumed once it is. Another browser, or
+	 * a second submit of the same session, is rejected.
+	 *
 	 * @since 1.56
 	 *
 	 * @param mixed    $session Checkout Session object.
@@ -1864,11 +1869,6 @@ class Forminator_Stripe extends Forminator_Field {
 			return;
 		}
 
-		$template = trim( (string) self::get_property( 'product_description', $field, '' ) );
-		if ( '' === $template || false === strpos( $template, '{' ) ) {
-			return;
-		}
-
 		$mode = self::get_property( 'mode', $field, 'test' );
 		$key  = $this->get_secret_key( 'test' !== $mode );
 
@@ -1889,13 +1889,19 @@ class Forminator_Stripe extends Forminator_Field {
 				$description = trim( $stored );
 			}
 		}
-		if ( '' === $description ) {
-			$description = trim(
-				(string) forminator_replace_form_data(
-					$template,
-					Forminator_Front_Action::$module_object
-				)
-			);
+		$template = trim( (string) self::get_property( 'product_description', $field, '' ) );
+
+		if ( '' === $description && '' !== $template ) {
+			if ( false === strpos( $template, '{' ) ) {
+				$description = $template;
+			} else {
+				$description = trim(
+					(string) forminator_replace_form_data(
+						$template,
+						Forminator_Front_Action::$module_object
+					)
+				);
+			}
 		}
 		if ( '' !== $description ) {
 			$options['description'] = substr( $description, 0, 1000 );

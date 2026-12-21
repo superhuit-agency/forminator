@@ -438,8 +438,12 @@ class Forminator_Text extends Forminator_Field {
 	 */
 	public function sanitize( $field, $data ) {
 		$original_data = $data;
-		// Sanitize.
-		$data = forminator_sanitize_field( $data );
+		if ( is_scalar( $data ) ) {
+			// Sanitize.
+			$data = forminator_sanitize_field( $data );
+		} else {
+			$data = '';
+		}
 
 		return apply_filters( 'forminator_field_text_sanitize', $data, $field, $original_data );
 	}

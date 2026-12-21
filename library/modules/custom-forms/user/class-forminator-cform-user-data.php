@@ -269,7 +269,7 @@ class Forminator_CForm_User_Data {
 		);
 
 		$front_action       = new Forminator_CForm_Front_Action();
-		$draft_notification = $front_action->get_draft_notification( $custom_form->notifications, $submitted_data );
+		$draft_notification = $front_action->get_draft_notification( $custom_form->notifications, $submitted_data, $custom_form->id );
 
 		if ( empty( $draft_notification ) ) {
 			wp_send_json_error( esc_html__( 'No draft email notification is configured for this form.', 'forminator' ) );

@@ -58,21 +58,29 @@
 	$.extend(ForminatorLoader.prototype, {
 		init: function () {
 			// Blocked URL param keys that must never be forwarded from the URL into
-			// the AJAX POST body. PHP normalises spaces and dots in POST key names to
-			// underscores, so both "is preview" (space) and "is.preview" (dot) would
-			// collide with is_preview and enable unauthenticated preview injection.
-			// Prefix checks also catch array-style keys such as preview_data[settings][...].
+			// the AJAX POST body. PHP normalises a space, a dot, and an unclosed [
+			// in POST key names to underscores, so "is preview", "is.preview", and
+			// "is[preview" all collide with is_preview.
+			// Prefix checks also catch array-style keys such as preview_data[settings][...]
+			// and last_submit_data[field]. last_submit_*, extra, nonce, and render_id
+			// are issued by the server. A public URL must not replace them.
 			var BLOCKED_PARAMS = [
 				'is_preview',
 				'instant_preview'
 			];
 			var BLOCKED_PARAM_PREFIXES = [
 				'preview_data',
+				'last_submit_data',
+				'last_submit_json',
+				'last_submit_hash',
+				'extra',
+				'nonce',
+				'render_id',
 				'lead_preview_data'
 			];
 
 			var isBlockedParam = function( key ) {
-				var normalised = String( key ).replace( /[\s.]/g, '_' ).toLowerCase();
+				var normalised = String( key ).replace( /[\s.\[]/g, '_' ).toLowerCase();
 				if ( BLOCKED_PARAMS.indexOf( normalised ) !== -1 ) {
 					return true;
 				}
@@ -92,7 +100,9 @@
 				is_preview:       this.settings.is_preview,
 				instant_preview:  this.settings.instant_preview,
 				preview_data:     JSON.stringify(this.settings.preview_data),
-				last_submit_data: this.settings.last_submit_data,
+				// Signed payload only. Unsigned last_submit_data is not posted.
+				last_submit_json: this.settings.last_submit_json || '',
+				last_submit_hash: this.settings.last_submit_hash || '',
 				extra:            this.settings.extra,
 				nonce:            this.settings.nonce
 			};
@@ -103,6 +113,8 @@
 			try {
 				var urlParams = new URLSearchParams(decodeURI(window.location.search));
 				urlParams.forEach( function( value, key ) {
+					// Rewrite space and dot only. Leave [ so checkbox-1[] still reaches PHP as an array.
+					// isBlockedParam() rewrites an unclosed [ before the block check.
 					var normalised = key.replace( /[\s.]/g, '_' );
 					if ( ! isBlockedParam( key ) && ! isBlockedParam( normalised ) ) {
 						param[ normalised ] = value;

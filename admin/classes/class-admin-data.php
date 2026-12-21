@@ -224,8 +224,6 @@ class Forminator_Admin_Data {
 			'isLoggedInSiteRegistrationOnly' => is_multisite() && 'blog' === get_site_option( 'registration' ),
 			'networkAdminUrl'                => network_admin_url(),
 			'isMultisite'                    => is_multisite(),
-			'shareFeedbackNonce'             => wp_create_nonce( 'forminator_share_feedback' ),
-			'feedbackDisabled'               => forminator_feedback_disabled(),
 			'isTrackingActive'               => Forminator_Core::is_tracking_active(),
 			'stripeNotifications'            => forminator_get_stripe_payment_notifications(),
 		);

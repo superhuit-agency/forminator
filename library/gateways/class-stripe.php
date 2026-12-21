@@ -548,7 +548,7 @@ class Forminator_Gateway_Stripe {
 	 * @return string The webhook URL.
 	 */
 	private static function get_webhook_url() {
-		return site_url( '/wp-json/forminator/v1/webhook/stripe' );
+		return rest_url( '/forminator/v1/webhook/stripe' );
 	}
 
 	/**
