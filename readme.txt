@@ -2,8 +2,8 @@
 Contributors: WPMUDEV
 Tags: contact form, custom form, forms, payment form, WordPress form plugin
 Requires at least: 6.4
-Tested up to: 7.1
-Stable tag: 1.58.4
+Tested up to: 7.2
+Stable tag: 1.59.0
 Requires PHP: 7.4
 License: GPL v3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -20,7 +20,7 @@ Forminator’s drag and drop visual builder makes it easy to setup and add forms
 
 **Unlock all form fields and premium addons from the start with [Forminator Pro](https://wpmudev.com/project/forminator-pro/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=forminator-readme-above-the-fold&utm_content=forminator_pro).**
 
-Level up immediately with exclusive Pro features like Stripe subscription forms, dynamic PDF generation, and easy geolocation & autocomplete. [Learn more about Pro](https://wpmudev.com/project/forminator-pro/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=forminator-readme-above-the-fold&utm_content=forminator_pro).
+Level up immediately with exclusive Pro features like Form Submissions Views, Stripe subscription forms, dynamic PDF generation, and easy geolocation & autocomplete. [Learn more about Pro](https://wpmudev.com/project/forminator-pro/?utm_source=wordpress.org&utm_medium=readme&utm_campaign=forminator-readme-above-the-fold&utm_content=forminator_pro).
 
 ### Forminator Forms, Surveys, Quizzes, Polls, Calculations and More...
 - Forms - Custom forms for all your needs with as many fields as you like.
@@ -143,6 +143,10 @@ The Field Group feature allows you to group any number of fields together in one
 
 Perfect for appointment and hotel bookings - Forminator’s Date Picker Limits feature allows you to restrict the available dates shown on your date field calendar. For example, you might show future dates only, a selected number of dates from today, dates between a specific date range, specific days of the week, and more! 
 
+### Display your form submissions on the front end (Pro Only)*
+
+Display entries on any page or post with a simple shortcode, showing only the fields you want. Make information easy to find with built-in search, filters, and downloads. Control access by making views public or restricting them to logged-in users.
+
 ### Add An E-Signature Form Field (Pro Only)*
 
 Have an online application that requires a signature, or a contract you need your customers to sign? Forminator’s E-signature feature allows visitors to use their mouse, trackpad, or finger (on touch devices) to leave a signature upon submitting the form. Just insert the “E-Signature” field and voila! 
@@ -230,6 +234,29 @@ We take plugin security incredibly seriously; if you have a bug or vulnerability
 6. Publish Polls with Real-time Stats
 
 == Changelog ==
+
+= 1.59.0 ( 2026-12-08 ) =
+
+- New: Form Views to display entries from any form on the front end as a table with search, filters, and downloads. Select the fields to display, and optionally limit the view to logged-in visitors
+- Enhancement: Improved WPML compatibility by registering custom form text as a string package for each form
+- Enhancement: Improved WPML compatibility by storing the language used on submit and sending user notification emails in that language
+- Enhancement: Removed the form builder feedback survey
+- Enhancement: Stripe, PDF, and Geolocation add-on logos now include high-resolution images
+- Enhancement: Improved BrikPanel compatibility so Forminator admin screens no longer show a second toolbar on mobile
+- Fix: Stripe webhooks now reach sites installed in a subdirectory
+- Fix: The form editor no longer opens as a blank page when the Gutenberg plugin is using React 19
+- Fix: Google Sheets now links every uploaded file, and a Website field stays linked when the row also has uploads
+- Fix: With Stripe enabled, Google Sheets now receives the submission ID and the uploaded file instead of the raw ID or a blank cell
+- Fix: New PayPal fields follow the visitor's browser language by default instead of staying in English
+- Fix: Stripe PaymentIntent metadata is now sent when the payment description has no merge tag, and it is updated after a redirect
+- Fix: Submitting a form no longer crashes when a date limit uses a dropdown date
+- Fix: The {name-x} tag no longer inserts commas between the parts of an expanded Name field
+- Fix: Links in a Rich Text field no longer change after a draft is submitted
+- Fix: Forms no longer load WordPress core button styles
+- Fix: Importing Contact Form 7 entries with Flamingo no longer copies earlier submissions into the next entry
+- Fix: In right-to-left languages, the form builder menu stays on screen and Submissions table text aligns to the right
+- Fix: Security hardening
+
 
 = 1.58.6 ( 2026-11-16 ) =
 
@@ -350,20 +377,6 @@ We take plugin security incredibly seriously; if you have a bug or vulnerability
 - Fix: Stripe payment methods using the accordion with radio layout now show the radio options
 - Fix: Previewing a form in the builder no longer raises PHP deprecated warnings
 - Fix: Security hardening
-
-
-= 1.57.3.1 ( 2026-09-30 ) =
-
-- Fix: Security improvements
-
-
-= 1.57.3 ( 2026-09-17 ) =
-
-- Enhancement: Support Stripe Adaptive Pricing for dynamic payment amounts
-- Enhancement: Support payment descriptions for PayPal
-- Enhancement: Add a filter to customize the CSS class of the `forminator-row` section
-- Fix: Prevent leading apostrophes from being added to string cells in Google Sheets
-- Fix: Prevent the deactivation survey modal from stacking on the Plugins page
 
 
 **Full changelog can be found here – [Forminator changelog](https://wpmudev.com/project/forminator-pro/#changelog_all?utm_source=wordpress.org&utm_medium=readme&utm_campaign=forminator-readme&utm_content=wpmu_dev_changelog_link).**

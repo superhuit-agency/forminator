@@ -213,8 +213,17 @@
 		},
 
 		hasIframes: function ( html ) {
-			const $temp = $('<div>').html(html);
-			return $temp.find('iframe').length > 0;
+			if ( 'string' !== typeof html || '' === html ) {
+				return false;
+			}
+
+			// Parse in an inert document. jQuery .html() would run scripts in this markup.
+			if ( typeof window.DOMParser !== 'undefined' ) {
+				var parsed = new window.DOMParser().parseFromString( html, 'text/html' );
+				return null !== parsed.querySelector( 'iframe' );
+			}
+
+			return /<iframe\b/i.test( html );
 		},
 
 		maybeReplaceValue: function (value) {
@@ -246,7 +255,7 @@
 				if ( inputName.endsWith( '-*' ) ) {
 					replace = this.get_group_field_values( lookupName );
 				} else {
-					replace = this.get_field_value( inputName );
+					replace = this.get_field_value( inputName, value );
 				}
 
 				parsedValue = parsedValue.replace(fullMatch, replace);
@@ -322,7 +331,7 @@
 			return value;
 		},
 
-		get_field_value: function (element_id) {
+		get_field_value: function ( element_id, originalTemplate ) {
 			var $element    = this.get_form_field(element_id),
 				self        = this,
 				value       = '',
@@ -331,7 +340,7 @@
 			// Check if this is a postdata field (e.g., postdata-1).
 			// Postdata fields have a wrapper div, so we check by element_id pattern first.
 			if ( element_id.indexOf('postdata-') === 0 ) {
-				return this.get_postdata_field_value(element_id);
+				return this.get_postdata_field_value( element_id, originalTemplate );
 			}
 
 			if ( $element.length === 0 ) {
@@ -476,9 +485,10 @@
 		 * Postdata fields have sub-fields like: postdata-1-post-title, postdata-1-post-content, postdata-1-post-image, etc.
 		 *
 		 * @param {string} element_id The postdata element ID (e.g., "postdata-1").
+		 * @param {string} originalTemplate Original merge-tag template. Never user content.
 		 * @return {string} The combined value of the postdata field.
 		 */
-		get_postdata_field_value: function (element_id) {
+		get_postdata_field_value: function ( element_id, originalTemplate ) {
 			var $form = this.$el,
 				parts = [];
 
@@ -512,7 +522,8 @@
 
 				if (contentVal) {
 					// Sanitize before merge-tag insertion; formatting is preserved by DOMPurify.
-					parts.push( this.sanitizeMergeTagHtml( contentVal, contentVal ) );
+					// The iframe allow-list comes from the field template, not this content.
+					parts.push( this.sanitizeMergeTagHtml( contentVal, originalTemplate || '' ) );
 				}
 			}
 

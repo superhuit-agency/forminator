@@ -528,7 +528,17 @@ abstract class Forminator_Base_Form_Model {
 		if ( $class ) {
 			$model = $class::model()->load( $id );
 
-			return $model;
+			/**
+			 * Filter a loaded Forminator module model.
+			 *
+			 * Used by compatibility layers (e.g. WPML) to adjust fields/settings in memory.
+			 *
+			 * @since 1.59.0
+			 *
+			 * @param Forminator_Base_Form_Model $model Loaded model.
+			 * @param int                        $id    Module ID.
+			 */
+			return apply_filters( 'forminator_model', $model, $id );
 		}
 
 		return false;

@@ -206,7 +206,7 @@ class Forminator_Poll_Model extends Forminator_Base_Form_Model {
 	/**
 	 * Get the signed vote cookie value.
 	 *
-	 * @since 1.59.0
+	 * @since 1.58.5
 	 *
 	 * @param int $voted_at Vote timestamp.
 	 * @return string
