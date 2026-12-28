@@ -350,6 +350,15 @@ class Forminator_CForm_Front_Mail extends Forminator_Mail {
 						continue;
 					}
 
+					// Respondent emails: WPML package strings in the submit language. Admin keeps builder text.
+					// Draft is translated in get_draft_notification() before {form_link} / {retention_period} replace.
+					if (
+						class_exists( 'Forminator_WPML' )
+						&& ( empty( $notification['type'] ) || 'save_draft' !== $notification['type'] )
+					) {
+						$notification = Forminator_WPML::maybe_translate_respondent_notification( $notification, $custom_form->id );
+					}
+
 					$fill_empty = isset( $notification['fill-empty-fields'] ) && 'true' === $notification['fill-empty-fields'];
 
 					$subject = $this->replace_placeholders( $notification, 'email-subject', $custom_form, $entry, true, false, $fill_empty );

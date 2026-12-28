@@ -1007,8 +1007,6 @@ class Forminator_Admin_Import_CF7 extends Forminator_Import_Mediator {
 	 * @param array                       $meta Meta.
 	 */
 	public function import_flamingo( $id, Forminator_Form_Entry_Model $entry, $import, $meta ) {
-		$field_data_array = array();
-
 		if ( ! empty( $import ) && 'success' === $import['type'] ) {
 			$entry->form_id = $import['id'];
 			$slug           = get_post_field( 'post_name', $id );
@@ -1020,7 +1018,9 @@ class Forminator_Admin_Import_CF7 extends Forminator_Import_Mediator {
 			);
 			if ( ! empty( $flamingo_data ) ) {
 				foreach ( $flamingo_data as $flamingo ) {
-					$created_date = date_i18n( 'Y-m-d H:i:s', strtotime( str_replace( ' @', '', $flamingo->date ) ) );
+					$field_data_array = array();
+					$flamingo_post    = get_post( $flamingo->id );
+					$created_date     = $flamingo_post ? $flamingo_post->post_date : date_i18n( 'Y-m-d H:i:s' );
 					if ( $entry->save( $created_date ) ) {
 						if ( ! empty( $flamingo->fields ) ) {
 							foreach ( $flamingo->fields as $key => $value ) {

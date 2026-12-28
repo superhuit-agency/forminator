@@ -1297,9 +1297,23 @@ function forminator_get_rich_textarea_allowed_html() {
 
 	// Form-interactive tags can break out of a parent <textarea> context when
 	// stored draft HTML is rendered back into a textarea without esc_textarea().
-	$disallowed_tags = array( 'textarea', 'input', 'select', 'option', 'optgroup', 'button', 'form' );
+	// Media tags start MediaElement in admin, which writes track cue text unescaped.
+	$disallowed_tags = array( 'textarea', 'input', 'select', 'option', 'optgroup', 'button', 'form', 'video', 'audio', 'source', 'track' );
 	foreach ( $disallowed_tags as $tag ) {
 		unset( $allowed_html[ $tag ] );
+	}
+
+	/**
+	 * Filters the HTML allowed in rich-text textarea submissions.
+	 * Attributes of added tags still pass the checks below.
+	 *
+	 * @since 1.59.0
+	 *
+	 * @param array $allowed_html Allowed tags and attributes in wp_kses() format.
+	 */
+	$allowed_html = apply_filters( 'forminator_rich_textarea_allowed_html', $allowed_html );
+	if ( ! is_array( $allowed_html ) ) {
+		$allowed_html = array();
 	}
 
 	// Validate URL attributes so entity-encoded markup cannot ride in them.
@@ -1371,6 +1385,9 @@ function forminator_is_allowed_rich_textarea_class_attribute( $class_value ) {
 		'thickbox',
 		'thickbox-loading',
 		'open-plugin-details-modal',
+		// MediaElement turns these into players on admin screens.
+		'wp-video-shortcode',
+		'wp-audio-shortcode',
 	);
 
 	foreach ( $classes as $class_name ) {
@@ -1472,23 +1489,49 @@ function forminator_is_allowed_rich_textarea_text_attribute( $text_value ) {
 function forminator_submissions_value_filter( $value, $type = '' ) {
 	$allowed_tags = array(
 		'a'      => array(
-			'href'   => true,
-			'title'  => true,
-			'target' => true,
-			'rel'    => true,
-			'class'  => true,
+			'href'   => array(
+				'value_callback' => 'forminator_is_allowed_rich_textarea_url_attribute',
+			),
+			'title'  => array(
+				'value_callback' => 'forminator_is_allowed_rich_textarea_text_attribute',
+			),
+			'target' => array(
+				'value_callback' => 'forminator_is_allowed_rich_textarea_text_attribute',
+			),
+			'rel'    => array(
+				'value_callback' => 'forminator_is_allowed_rich_textarea_text_attribute',
+			),
+			'class'  => array(
+				'value_callback' => 'forminator_is_allowed_rich_textarea_class_attribute',
+			),
 		),
 		'span'   => array(
-			'class'       => true,
-			'aria-hidden' => true,
+			'class'       => array(
+				'value_callback' => 'forminator_is_allowed_rich_textarea_class_attribute',
+			),
+			'aria-hidden' => array(
+				'value_callback' => 'forminator_is_allowed_rich_textarea_text_attribute',
+			),
 		),
 		'img'    => array(
-			'src'    => true,
-			'alt'    => true,
-			'title'  => true,
-			'class'  => true,
-			'width'  => true,
-			'height' => true,
+			'src'    => array(
+				'value_callback' => 'forminator_is_allowed_rich_textarea_url_attribute',
+			),
+			'alt'    => array(
+				'value_callback' => 'forminator_is_allowed_rich_textarea_text_attribute',
+			),
+			'title'  => array(
+				'value_callback' => 'forminator_is_allowed_rich_textarea_text_attribute',
+			),
+			'class'  => array(
+				'value_callback' => 'forminator_is_allowed_rich_textarea_class_attribute',
+			),
+			'width'  => array(
+				'value_callback' => 'forminator_is_allowed_rich_textarea_text_attribute',
+			),
+			'height' => array(
+				'value_callback' => 'forminator_is_allowed_rich_textarea_text_attribute',
+			),
 		),
 		'b'      => array(),
 		'i'      => array(),
@@ -1523,6 +1566,8 @@ function forminator_submissions_value_filter( $value, $type = '' ) {
 		$allowed_tags['p']     = array(
 			'class' => true,
 		);
+
+		$allowed_tags['span']['class'] = true;
 	}
 	return wp_kses( $value, $allowed_tags );
 }

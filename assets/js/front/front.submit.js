@@ -1483,7 +1483,8 @@
 														data.data.tooltips_bg,
 														data.data.tooltips_color
 													]
-												]
+												],
+												data.data.chart_design
 											);
 
 										}
@@ -1522,7 +1523,10 @@
 			});
 		},
 
-		render_poll_chart: function( chart_data, back_button, forminatorSubmit, poll_form, chart_extras ) {
+		render_poll_chart: function( chart_data, back_button, forminatorSubmit, poll_form, chart_extras, chart_design ) {
+			// Prefer the response chart type.
+			chart_design = chart_design || forminatorSubmit.settings.chart_design;
+
 			var pollId      = forminatorSubmit.$el.attr( 'id' ) + '-' + forminatorSubmit.$el.data('forminatorRender'),
 				chartId     = 'forminator-chart-poll-' + pollId,
 				pollBody    = forminatorSubmit.$el.find( '.forminator-poll-body' ),
@@ -1620,7 +1624,7 @@
 			FUI.pollChart(
 				'#' + chartId,
 				chart_data,
-				forminatorSubmit.settings.chart_design,
+				chart_design,
 				chart_extras
 			);
 

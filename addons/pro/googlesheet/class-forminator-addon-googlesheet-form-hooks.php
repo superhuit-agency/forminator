@@ -142,10 +142,12 @@ class Forminator_Googlesheet_Form_Hooks extends Forminator_Integration_Form_Hook
 			$current_form_fields    = self::maybe_add_group_cloned_fields( $this->settings_instance->get_form_fields() );
 			$current_form_field_ids = array_fill_keys( array_column( $current_form_fields, 'element_id' ), true );
 
-			$values = array();
+			$values           = array();
+			$has_upload_links = false;
 			foreach ( $header_fields as $element_id => $header_field ) {
 				$form_value = '';
 				$field_type = '';
+				$link_runs  = array();
 				if ( isset( $current_form_field_ids[ $element_id ] ) ) {
 					$field_type = Forminator_Core::get_field_type( $element_id );
 					$field      = $module->get_field( $element_id );
@@ -189,6 +191,15 @@ class Forminator_Googlesheet_Form_Hooks extends Forminator_Integration_Form_Hook
 					if ( 'hidden' === $field_type && 'submission_id' === $form_value ) {
 						$form_value = forminator_get_submission_id( $module, $entry );
 					}
+
+					// Google Sheets only auto-links one URL per cell, so link each uploaded file.
+					if ( 'upload' === $field_type ) {
+						$link_runs        = self::get_link_runs( (string) $form_value, (array) ( $meta_value['file']['file_url'] ?? array() ) );
+						$has_upload_links = $has_upload_links || ! empty( $link_runs );
+					} elseif ( preg_match( '#^https?://\S+$#i', (string) $form_value ) ) {
+						// Text runs turn off Google's URL auto-link, so link URL-only values too, e.g. Website.
+						$link_runs = self::get_link_runs( $form_value, array( $form_value ) );
+					}
 				}
 
 				$value     = new ForminatorGoogleAddon\Google\Service\Sheets\ExtendedValue();
@@ -209,6 +220,9 @@ class Forminator_Googlesheet_Form_Hooks extends Forminator_Integration_Form_Hook
 					$value->setStringValue( $form_value );
 					$cell_data->setUserEnteredFormat( $cell_format );
 				}
+				if ( ! empty( $link_runs ) ) {
+					$cell_data->setTextFormatRuns( $link_runs );
+				}
 				$cell_data->setUserEnteredValue( $value );
 				$values[] = $cell_data;
 			}
@@ -221,7 +235,8 @@ class Forminator_Googlesheet_Form_Hooks extends Forminator_Integration_Form_Hook
 			$append_request = new ForminatorGoogleAddon\Google\Service\Sheets\AppendCellsRequest();
 			$append_request->setSheetId( $worksheet_id );
 			$append_request->setRows( $row_data );
-			$append_request->setFields( 'userEnteredValue,userEnteredFormat.numberFormat' );
+			// Only send text runs with file links, so other rows keep Google's URL auto-link.
+			$append_request->setFields( 'userEnteredValue,userEnteredFormat.numberFormat' . ( $has_upload_links ? ',textFormatRuns' : '' ) );
 
 			// Set the request.
 			$request = new ForminatorGoogleAddon\Google\Service\Sheets\Request();
@@ -272,6 +287,81 @@ class Forminator_Googlesheet_Form_Hooks extends Forminator_Integration_Form_Hook
 				'connection_name' => $connection_settings['name'],
 			);
 		}
+	}
+
+	/**
+	 * Get text runs that make each given URL in the cell its own link.
+	 *
+	 * @since 1.59.0
+	 *
+	 * @param string $text Cell text.
+	 * @param array  $urls URLs to link, in the order they appear in the text.
+	 *
+	 * @return ForminatorGoogleAddon\Google\Service\Sheets\TextFormatRun[]
+	 */
+	private static function get_link_runs( string $text, array $urls ): array {
+		$runs   = array();
+		$cursor = 0;
+
+		foreach ( $urls as $url ) {
+			// Only absolute web URLs, esc_url_raw() would turn any other value into one.
+			if ( ! is_string( $url ) || ! preg_match( '#^https?://#i', $url ) ) {
+				continue;
+			}
+
+			$start = strpos( $text, $url, $cursor );
+			$uri   = esc_url_raw( $url, array( 'http', 'https' ) );
+			if ( false === $start || '' === $uri ) {
+				continue;
+			}
+
+			// Keep the text before this URL, e.g. the separator, unlinked.
+			if ( $start > $cursor ) {
+				$runs[] = self::get_text_run( $text, $cursor );
+			}
+			$runs[] = self::get_text_run( $text, $start, $uri );
+			$cursor = $start + strlen( $url );
+		}
+
+		// Keep the text after the last URL unlinked.
+		if ( ! empty( $runs ) && $cursor < strlen( $text ) ) {
+			$runs[] = self::get_text_run( $text, $cursor );
+		}
+
+		return $runs;
+	}
+
+	/**
+	 * Get a cell text run, linked when a URI is given.
+	 *
+	 * @since 1.59.0
+	 *
+	 * @param string $text   Cell text.
+	 * @param int    $offset Byte offset in the text where the run starts.
+	 * @param string $uri    Link URI.
+	 *
+	 * @return ForminatorGoogleAddon\Google\Service\Sheets\TextFormatRun
+	 */
+	private static function get_text_run( string $text, int $offset, string $uri = '' ) {
+		// Google Sheets counts the start index in UTF-16 code units, so emoji and other 4-byte characters count twice.
+		$prefix      = substr( $text, 0, $offset );
+		$start_index = (int) preg_match_all( '/./us', $prefix ) + (int) preg_match_all( '/[\x{10000}-\x{10FFFF}]/u', $prefix );
+		$run         = array( 'startIndex' => $start_index );
+
+		if ( '' !== $uri ) {
+			// Percent-encode non-ASCII characters, e.g. in file names, so Google accepts the link.
+			$uri = preg_replace_callback(
+				'/[^\x00-\x7F]+/',
+				static function ( $matches ) {
+					return rawurlencode( $matches[0] );
+				},
+				$uri
+			);
+
+			$run['format'] = array( 'link' => array( 'uri' => $uri ) );
+		}
+
+		return new ForminatorGoogleAddon\Google\Service\Sheets\TextFormatRun( $run );
 	}
 
 	/**

@@ -88,6 +88,8 @@ class Forminator_Core {
 		// Include all necessary files.
 		$this->includes();
 
+		Forminator_Preview::init();
+
 		// First check if upgrade of data is needed.
 		Forminator_Upgrade::init();
 
@@ -101,6 +103,7 @@ class Forminator_Core {
 		}
 
 		Forminator_Hub_Connector::get_instance();
+		Forminator_WPML::init();
 
 		// Get enabled modules.
 		$modules       = new Forminator_Modules();
@@ -124,6 +127,7 @@ class Forminator_Core {
 		if ( is_admin() ) {
 			$this->admin->add_templates_page();
 			$this->admin->add_entries_page();
+			$this->admin->add_submission_views_page();
 			if ( Forminator::is_addons_feature_enabled() ) {
 				$this->admin->add_integrations_page();
 			}
@@ -159,7 +163,6 @@ class Forminator_Core {
 
 		if ( ! FORMINATOR_PRO ) {
 			add_action( 'init', array( __CLASS__, 'load_cross_sell_module' ) );
-			add_action( 'init', array( __CLASS__, 'load_black_friday_module' ) );
 		}
 
 		// Clean up Action Scheduler.
@@ -385,9 +388,58 @@ class Forminator_Core {
 		// buffer would execute unrelated shortcodes once an attacker-typed
 		// [forminator_…] token arms the previous has_shortcode() gate.
 		$pattern       = get_shortcode_regex( $forminator_tags );
-		$block_content = preg_replace_callback( "/$pattern/", 'do_shortcode_tag', $block_content );
+		$block_content = preg_replace_callback(
+			"/$pattern/",
+			static function ( $matches ) {
+				// Escape the output so the later the_content do_shortcode() can't run posted values.
+				return self::escape_shortcode_brackets( do_shortcode_tag( $matches ) );
+			},
+			$block_content
+		);
 
 		return $block_content;
+	}
+
+	/**
+	 * Encode square brackets outside script/style blocks so shortcodes in the markup can't run.
+	 *
+	 * @since 1.59.0
+	 *
+	 * @param string $html Rendered module markup.
+	 * @return string
+	 */
+	private static function escape_shortcode_brackets( $html ) {
+		if ( ! is_string( $html ) || ( false === strpos( $html, '[' ) && false === strpos( $html, ']' ) ) ) {
+			return $html;
+		}
+
+		$escaped = preg_replace_callback(
+			'#<(script|style)\b[^>]*>.*?</\1\s*>|[\[\]]#is',
+			static function ( $matches ) {
+				if ( '[' === $matches[0] ) {
+					return '&#91;';
+				}
+				if ( ']' === $matches[0] ) {
+					return '&#93;';
+				}
+
+				return $matches[0];
+			},
+			$html
+		);
+
+		// Regex failed, encode all brackets.
+		if ( null === $escaped ) {
+			$escaped = strtr(
+				$html,
+				array(
+					'[' => '&#91;',
+					']' => '&#93;',
+				)
+			);
+		}
+
+		return $escaped;
 	}
 
 	/**
@@ -538,6 +590,8 @@ class Forminator_Core {
 		/* @noinspection PhpIncludeInspection */
 		include_once forminator_plugin_dir() . 'library/class-shortcode-generator.php';
 		/* @noinspection PhpIncludeInspection */
+		include_once forminator_plugin_dir() . 'library/class-forminator-preview.php';
+		/* @noinspection PhpIncludeInspection */
 		include_once forminator_plugin_dir() . 'library/class-export-result.php';
 		/* @noinspection PhpIncludeInspection */
 		include_once forminator_plugin_dir() . 'library/class-export.php';
@@ -580,6 +634,7 @@ class Forminator_Core {
 		include_once forminator_plugin_dir() . 'library/class-captcha-verification.php';
 		/* @noinspection PhpIncludeInspection */
 		include_once forminator_plugin_dir() . 'library/class-migration.php';
+		include_once forminator_plugin_dir() . 'library/compatibility/class-wpml.php';
 
 		// Models.
 		/* @noinspection PhpIncludeInspection */
@@ -670,22 +725,6 @@ class Forminator_Core {
 	}
 
 	/**
-	 * Load Black Friday module
-	 *
-	 * @return void
-	 */
-	public static function load_black_friday_module() {
-		$black_friday_module_path = forminator_plugin_dir() . 'library/lib/wpmudev-blackfriday/campaign.php';
-		if ( ! file_exists( $black_friday_module_path ) ) {
-			return;
-		}
-		if ( ! class_exists( '\WPMUDEV\Modules\BlackFriday\Campaign' ) ) {
-			require_once $black_friday_module_path;
-			new \WPMUDEV\Modules\BlackFriday\Campaign();
-		}
-	}
-
-	/**
 	 * Sets the Plugins Cross Sell submodule.
 	 */
 	public static function load_cross_sell_module() {
@@ -705,7 +744,8 @@ class Forminator_Core {
 				'slug'        => 'forminator',
 				'parent_slug' => 'forminator',
 				'menu_slug'   => 'forminator_cross_sell',
-				'position'    => 17,
+				// After Add-ons and before Get Forminator Pro.
+				'position'    => PHP_INT_MAX,
 			);
 
 			$cross_sell = new \WPMUDEV\Modules\Plugin_Cross_Sell( $submenu_params );

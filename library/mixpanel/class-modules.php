@@ -548,7 +548,7 @@ class Forminator_Mixpanel_Modules extends Events {
 	 *
 	 * @return void
 	 */
-	private static function delete_module( $module_id, $module_type ) {
+	public static function delete_module( $module_id, $module_type ) {
 
 		$properties = array(
 			'ID'          => $module_id,

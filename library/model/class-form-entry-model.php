@@ -576,7 +576,7 @@ class Forminator_Form_Entry_Model {
 	/**
 	 * Updated status
 	 *
-	 * @since 1.59.0 Added `$expected_status` parameter.
+	 * @since 1.58.5 Added `$expected_status` parameter.
 	 *
 	 * @param string      $status The new status.
 	 * @param string|null $expected_status Update only if the current status matches.
@@ -3369,6 +3369,11 @@ class Forminator_Form_Entry_Model {
 	 * Delete previous draft
 	 *
 	 * Only a draft of this entry's form is deleted.
+	 *
+	 * Security scan false positive. Numeric draft ids are ignored. The draft id is the random
+	 * secret issued to the visitor who saved the draft, and it is accepted only for this form
+	 * while the entry is still a draft. delete_previous_draft() deletes only a draft of the
+	 * form being submitted.
 	 *
 	 * @param string $previous_draft - draft ID of previously saved draft.
 	 *

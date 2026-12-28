@@ -72,7 +72,8 @@ class Forminator_Assets_Enqueue_Poll extends Forminator_Assets_Enqueue {
 		}
 
 		// Forminator UI - Pie chart.
-		if ( $has_chart_enabled && $has_chart_pie ) {
+		// AJAX votes may render pie after a settings change.
+		if ( $has_chart_enabled && ( $has_chart_pie || $render_obj->is_ajax_submit() ) ) {
 
 			Forminator_Assets_Enqueue::fui_enqueue_style(
 				'forminator-chart-pie',

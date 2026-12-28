@@ -211,7 +211,9 @@ class Forminator_CForm_Front_Action extends Forminator_Front_Action {
 		$field_object   = Forminator_Core::get_field_object( 'paypal' );
 		$payment_amount = $field_object->get_payment_amount( $paypal_field );
 
-		// Check if payment amount is bigger than zero.
+		// Security scan false positive. get_payment_amount() replaces any non-numeric amount,
+		// including an array, with 0 before this check. An amount that is not greater than 0
+		// is rejected and is not sent to PayPal.
 		if ( floatval( $payment_amount ) <= 0 ) {
 			wp_send_json_error( esc_html__( 'The payment total must be greater than 0.', 'forminator' ) );
 		}
@@ -855,6 +857,10 @@ class Forminator_CForm_Front_Action extends Forminator_Front_Action {
 	 * Verified while the token is fresh and before any money moves. The verdict is cached
 	 * because a token is single use and these endpoints run more than once per submission.
 	 *
+	 * Security scan false positive. The transient lets one solved provider token cover the
+	 * payment-setup requests that run before submit. consume_payment_captcha() deletes it
+	 * after that one submission succeeds, so a later submit cannot reuse it.
+	 *
 	 * @since 1.58.0
 	 *
 	 * @param bool $require_token Whether the captcha is checked. Amount updates outside the
@@ -1318,7 +1324,7 @@ class Forminator_CForm_Front_Action extends Forminator_Front_Action {
 		}
 
 		// Legitimate file_path is added in process_uploads(); clearing request values here is intentional.
-		if ( 'upload' === $field_type && ! empty( $field_data['file']['file_path'] ) ) {
+		if ( 'upload' === $field_type && ! empty( $field_data['file']['file_path'] ) && ! self::$is_processing_webhook ) {
 			$field_data = array();
 			unset( self::$prepared_data[ $field_id ] );
 		}
@@ -2342,6 +2348,13 @@ class Forminator_CForm_Front_Action extends Forminator_Front_Action {
 					$entry->update_meta( $meta_id, $field_id, $submission_id );
 					// Update the prepared data with the custom sequence submission ID for the hidden field.
 					self::$prepared_data[ $field_id ] = $submission_id;
+
+					// Update the field data array with the custom sequence submission ID for the hidden field.
+					foreach ( self::$info['field_data_array'] as $field_key => $field ) {
+						if ( $field['name'] === $field_id ) {
+							self::$info['field_data_array'][ $field_key ]['value'] = $submission_id;
+						}
+					}
 				}
 			}
 		}
@@ -2664,6 +2677,10 @@ class Forminator_CForm_Front_Action extends Forminator_Front_Action {
 						return self::get_incomplete_checkout_payment_response();
 					}
 
+					// Recreate the prepared data for the entry, as it may have been lost after redirecting to the payment gateway and back to the form.
+					// This ensures that the payment meta values are updated from entry meta and that the submission behavior aligns with the behavior conditions set in the form settings.
+					self::$prepared_data = recreate_prepared_data( static::$module_object, $entry );
+
 					// Apply stored payment description once the PaymentIntent exists (after confirm).
 					if ( ! empty( $stripe_settings ) ) {
 						$stripe_field_obj = Forminator_Core::get_field_object( 'stripe' );
@@ -2698,9 +2715,6 @@ class Forminator_CForm_Front_Action extends Forminator_Front_Action {
 						self::$submit_errors = array();
 						$response['data']    = self::return_error( $error_message );
 					} else {
-						// Recreate the prepared data for the entry, as it may have been lost after redirecting to the payment gateway and back to the form.
-						// This is necessary to ensure that the submission behavior is consistent with the behavior conditions set in the form settings.
-						self::$prepared_data = recreate_prepared_data( static::$module_object, $entry );
 						if ( empty( self::$info['stripe_field'] ) && ! empty( $stripe_settings ) ) {
 							// If the stripe field settings are not set in self::$info, we should set them to ensure that the submission behavior is consistent with the form settings.
 							self::$info['stripe_field'] = $stripe_settings;
@@ -5045,14 +5059,21 @@ class Forminator_CForm_Front_Action extends Forminator_Front_Action {
 	 *
 	 * @param array $notifications Notification.
 	 * @param array $data Data.
+	 * @param int   $form_id Form ID (for WPML package lookup before draft tag replace).
 	 *
 	 * @since 1.17.0
 	 */
-	public function get_draft_notification( $notifications, $data ) {
+	public function get_draft_notification( $notifications, $data, $form_id = 0 ) {
 		foreach ( $notifications as $key => $notif ) {
 			if ( false !== array_search( 'save_draft', $notif, true ) ) {
-				$notifications[ $key ]['recipients']   = str_replace( '{save_and_continue_email}', $data['email-1'], $notif['recipients'] );
-				$email_msg                             = $notif['email-editor'];
+				$notifications[ $key ]['recipients'] = str_replace( '{save_and_continue_email}', $data['email-1'], $notif['recipients'] );
+
+				// Translate while {form_link} / {retention_period} still match the registered package string.
+				if ( class_exists( 'Forminator_WPML' ) && $form_id ) {
+					$notifications[ $key ] = Forminator_WPML::maybe_translate_respondent_notification( $notifications[ $key ], $form_id );
+				}
+
+				$email_msg                             = $notifications[ $key ]['email-editor'];
 				$email_msg                             = str_replace( '{form_link}', $data['draft_link'], $email_msg );
 				$email_msg                             = str_replace( '{retention_period}', $data['retention_period'], $email_msg );
 				$notifications[ $key ]['email-editor'] = $email_msg;
@@ -5165,7 +5186,7 @@ class Forminator_CForm_Front_Action extends Forminator_Front_Action {
 			'action'           => 'forminator_email_draft_link',
 		);
 
-		$draft_notifications = $this->get_draft_notification( $custom_form->notifications, $submitted_data );
+		$draft_notifications = $this->get_draft_notification( $custom_form->notifications, $submitted_data, $custom_form->id );
 		if ( empty( $draft_notifications ) ) {
 			set_transient( self::get_draft_email_token_key( $draft_entry->draft_id ), $token, DAY_IN_SECONDS );
 			wp_send_json_error( esc_html__( 'No draft email notification is configured for this form.', 'forminator' ) );
