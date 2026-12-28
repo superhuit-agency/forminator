@@ -159,12 +159,19 @@ class Forminator_Textarea extends Forminator_Field {
 
 		$autofill_markup = $this->get_element_autofill_markup_attr( self::get_property( 'element_id', $field ) );
 
+		$form_style = $settings['form-style'] ?? 'default';
+		if ( in_array( $form_style, array( 'basic', 'none' ), true ) ) {
+			$height_property = 'min-height';
+		} else {
+			$height_property = '--forminator-textarea-min-height';
+		}
+
 		$textarea = array(
 			'name'        => $name,
 			'placeholder' => $placeholder,
 			'id'          => $id,
 			'class'       => 'forminator-textarea',
-			'style'       => '--forminator-textarea-min-height:' . $default_height . 'px;',
+			'style'       => $height_property . ':' . $default_height . 'px;',
 		);
 
 		// Add maxlength attribute if limit_type is characters.

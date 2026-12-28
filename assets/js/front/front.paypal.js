@@ -363,7 +363,7 @@
 			paypalConfig.tagline = this.getPayPalData('tagline') ? this.getPayPalData('tagline') : 'true';
 			paypalConfig.redirect_url = this.getPayPalData('redirect_url') ? this.getPayPalData('redirect_url') : '';
 			paypalConfig.mode = this.getPayPalData('mode');
-			paypalConfig.locale = this.getPayPalData('locale') ? this.getPayPalData('locale') : 'en_US';
+			paypalConfig.locale = this.getPayPalData('locale') ? this.getPayPalData('locale') : '';
 			paypalConfig.debug_mode = this.getPayPalData('debug_mode') ? this.getPayPalData('debug_mode') : 'disable';
 			paypalConfig.amount_type = this.getPayPalData('amount_type') ? this.getPayPalData('amount_type') : 'fixed';
 			paypalConfig.variable = this.getPayPalData('variable') ? this.getPayPalData('variable') : '';

@@ -930,6 +930,8 @@ function forminator_get_value_from_form_entry( $element_id, ?Forminator_Form_Mod
 		} elseif ( false !== stripos( $element_id, 'hidden' )
 			&& 'submission_id' === $data[ $element_id ] ) {
 			$value = forminator_get_submission_id( $custom_form, $entry );
+		} elseif ( strpos( $element_id, 'name' ) !== false ) {
+			$value = is_array( $data[ $element_id ] ) ? implode( ' ', array_filter( array_values( $data[ $element_id ] ) ) ) : $data[ $element_id ];
 		} else {
 			$value = $data[ $element_id ];
 		}
@@ -1541,7 +1543,10 @@ function forminator_get_referer_url( $embed_url = '' ) {
 	}
 
 	// Strip registered shortcodes from request-controlled referer values.
-	return strip_shortcodes( $referer_url );
+	$referer_url = strip_shortcodes( $referer_url );
+
+	// Encode braces so the value can't be read as a merge tag and stays a valid URL.
+	return str_replace( array( '{', '}' ), array( '%7B', '%7D' ), $referer_url );
 }
 
 /**
@@ -1749,6 +1754,13 @@ function forminator_replace_variables( $content, $id = false, $entry = null ) {
 				$value = '';
 			}
 			$content = forminator_replace_placeholder_in_urls( $content, $placeholder, $value );
+		}
+
+		// These values must not bring in merge tags that a later pass resolves.
+		foreach ( array( '{embed_title}', '{embed_url}', '{user_agent}', '{user_name}', '{user_email}', '{user_login}', '{site_title}', '{form_name}' ) as $placeholder ) {
+			if ( isset( $variables[ $placeholder ] ) ) {
+				$variables[ $placeholder ] = forminator_neutralize_merge_tags( $variables[ $placeholder ] );
+			}
 		}
 
 		$content = str_replace( array_keys( $variables ), array_values( $variables ), $content );

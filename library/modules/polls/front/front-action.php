@@ -258,6 +258,9 @@ class Forminator_Poll_Front_Action extends Forminator_Front_Action {
 		// Results behav.
 		$response['results_behav'] = (string) $setting['results-behav'];
 
+		// Current chart type.
+		$response['chart_design'] = Forminator_Poll_Front::get_chart_design( $setting );
+
 		// Votes count.
 		$response['votes_count'] = isset( $setting['show-votes-count'] ) ? filter_var( $setting['show-votes-count'], FILTER_VALIDATE_BOOLEAN ) : false;
 

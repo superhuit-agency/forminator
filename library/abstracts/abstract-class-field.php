@@ -1190,6 +1190,30 @@ abstract class Forminator_Field {
 	}
 
 	/**
+	 * Whether a field submits several values (checkbox, multiselect, upload) and is compared as an array.
+	 *
+	 * @since 1.59.0
+	 *
+	 * @param string $element_id Field element ID.
+	 * @return bool
+	 */
+	private static function is_multi_value_condition_field( $element_id ) {
+		if ( stripos( $element_id, 'checkbox-' ) !== false || stripos( $element_id, 'upload-' ) !== false ) {
+			return true;
+		}
+
+		$module = Forminator_Front_Action::$module_object;
+		if ( $module && stripos( $element_id, 'select-' ) !== false ) {
+			$field = $module->get_field( $element_id, false );
+			if ( $field ) {
+				return 'multiselect' === self::get_property( 'value_type', $field->to_formatted_array(), 'single' );
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Check if passed condition is matched
 	 *
 	 * @param array $condition Current condition.
@@ -1206,6 +1230,11 @@ abstract class Forminator_Field {
 		$form_id     = $form_data['form_id'];
 		$element_id  = $condition['element_id'];
 		$field_value = isset( $form_data[ $element_id ] ) ? $form_data[ $element_id ] : '';
+
+		// Reject an injected array on a single-value field so it cannot match several conditions at once.
+		if ( is_array( $field_value ) && ! self::is_multi_value_condition_field( $element_id ) ) {
+			$field_value = '';
+		}
 
 		if ( stripos( $element_id, 'upload-' ) !== false && ! isset( $form_data[ $element_id ] ) && isset( $form_data['forminator-multifile-hidden'] ) ) {
 			$form_upload_data = $form_data['forminator-multifile-hidden'];

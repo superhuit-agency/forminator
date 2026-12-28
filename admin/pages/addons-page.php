@@ -36,6 +36,10 @@ class Forminator_Addons_Page extends Forminator_Admin_Page {
 				array(
 					'pid' => 3953609,
 				),
+				// Form View Add-on.
+				array(
+					'pid' => Forminator_Admin_Addons_Page::VIEWS_PID,
+				),
 			);
 
 			if ( ! forminator_form_abandonment_disabled() ) {

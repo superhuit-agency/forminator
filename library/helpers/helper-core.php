@@ -1916,45 +1916,52 @@ function forminator_global_tracking() {
  */
 function forminator_get_capability_definitions() {
 	$capabilities = array(
-		'manage_forminator_modules'      => array(
+		'manage_forminator_modules'          => array(
 			'label'        => __( 'Modules', 'forminator' ),
 			'description'  => __( 'Create, edit, and delete modules (Forms, Polls, Quizzes).', 'forminator' ),
 			'can_tooltip'  => __( 'Can create, edit, and delete modules (Forms, Polls, and Quizzes).', 'forminator' ),
 			'cant_tooltip' => __( 'Can\'t create, edit, and delete modules (Forms, Polls, and Quizzes).', 'forminator' ),
 		),
-		'manage_forminator_templates'    => array(
+		'manage_forminator_templates'        => array(
 			'label'        => __( 'Templates', 'forminator' ),
 			'description'  => __( 'View templates page and manage cloud templates.', 'forminator' ),
 			'can_tooltip'  => __( 'Can create, edit, and delete templates.', 'forminator' ),
 			'cant_tooltip' => __( 'Can\'t create, edit, and delete templates.', 'forminator' ),
 		),
-		'manage_forminator_submissions'  => array(
+		'manage_forminator_submissions'      => array(
 			'label'        => __( 'Submissions', 'forminator' ),
 			'description'  => __( 'Access, export, and delete submissions.', 'forminator' ),
 			'can_tooltip'  => __( 'Can view and delete submissions.', 'forminator' ),
 			'cant_tooltip' => __( 'Can\'t view and delete submissions.', 'forminator' ),
 		),
-		'manage_forminator_addons'       => array(
+		'manage_forminator_submission_views' => array(
+			'label'        => __( 'Form Views', 'forminator' ),
+			'description'  => __( 'Create, edit, and delete form views.', 'forminator' ),
+			'can_tooltip'  => __( 'Can create, edit, and delete form views.', 'forminator' ),
+			'cant_tooltip' => __( 'Can\'t create, edit, and delete form views.', 'forminator' ),
+			'note'         => __( 'A view shows real submissions, and its visibility setting can show them to logged-in users or to every visitor.', 'forminator' ),
+		),
+		'manage_forminator_addons'           => array(
 			'label'        => __( 'Add-ons', 'forminator' ),
 			'description'  => __( 'View, install/uninstall, and configure Add-ons.', 'forminator' ),
 			'can_tooltip'  => __( 'Can configure add-ons.', 'forminator' ),
 			'cant_tooltip' => __( 'Can\'t configure add-ons.', 'forminator' ),
 			'visible'      => ! forminator_addons_disabled(),
 		),
-		'manage_forminator_integrations' => array(
+		'manage_forminator_integrations'     => array(
 			'label'        => __( 'Integrations', 'forminator' ),
 			'description'  => __( 'Access and configure global integrations.', 'forminator' ),
 			'can_tooltip'  => __( 'Can configure integrations.', 'forminator' ),
 			'cant_tooltip' => __( 'Can\'t configure integrations.', 'forminator' ),
 		),
-		'manage_forminator_reports'      => array(
+		'manage_forminator_reports'          => array(
 			'label'        => __( 'Reports', 'forminator' ),
 			'description'  => __( 'View reports and schedule email notifications for modules.', 'forminator' ),
 			'can_tooltip'  => __( 'Can configure reports.', 'forminator' ),
 			'cant_tooltip' => __( 'Can\'t configure reports.', 'forminator' ),
 			'visible'      => forminator_global_tracking(),
 		),
-		'manage_forminator_settings'     => array(
+		'manage_forminator_settings'         => array(
 			'label'         => __( 'Settings', 'forminator' ),
 			'description'   => __( 'Access and configure plugin settings.', 'forminator' ),
 			'can_tooltip'   => __( 'Can configure settings except permissions.', 'forminator' ),
@@ -2001,23 +2008,25 @@ function forminator_get_capabilities() {
  */
 function forminator_get_permission_cap_map() {
 	$permission_map = array(
-		'forminator'                  => 'manage_forminator_modules',
-		'forminator-cform'            => 'manage_forminator_modules',
-		'forminator-cform-wizard'     => 'manage_forminator_modules',
-		'forminator-cform-view'       => 'manage_forminator_modules',
-		'forminator-poll'             => 'manage_forminator_modules',
-		'forminator-poll-wizard'      => 'manage_forminator_modules',
-		'forminator-poll-view'        => 'manage_forminator_modules',
-		'forminator-quiz'             => 'manage_forminator_modules',
-		'forminator-nowrong-wizard'   => 'manage_forminator_modules',
-		'forminator-knowledge-wizard' => 'manage_forminator_modules',
-		'forminator-quiz-view'        => 'manage_forminator_modules',
-		'forminator-entries'          => 'manage_forminator_submissions',
-		'forminator-templates'        => 'manage_forminator_templates',
-		'forminator-addons'           => 'manage_forminator_addons',
-		'forminator-integrations'     => 'manage_forminator_integrations',
-		'forminator-reports'          => 'manage_forminator_reports',
-		'forminator-settings'         => 'manage_forminator_settings',
+		'forminator'                        => 'manage_forminator_modules',
+		'forminator-cform'                  => 'manage_forminator_modules',
+		'forminator-cform-wizard'           => 'manage_forminator_modules',
+		'forminator-cform-view'             => 'manage_forminator_modules',
+		'forminator-poll'                   => 'manage_forminator_modules',
+		'forminator-poll-wizard'            => 'manage_forminator_modules',
+		'forminator-poll-view'              => 'manage_forminator_modules',
+		'forminator-quiz'                   => 'manage_forminator_modules',
+		'forminator-nowrong-wizard'         => 'manage_forminator_modules',
+		'forminator-knowledge-wizard'       => 'manage_forminator_modules',
+		'forminator-quiz-view'              => 'manage_forminator_modules',
+		'forminator-entries'                => 'manage_forminator_submissions',
+		'forminator-submission-views'       => 'manage_forminator_submission_views',
+		
+		'forminator-templates'              => 'manage_forminator_templates',
+		'forminator-addons'                 => 'manage_forminator_addons',
+		'forminator-integrations'           => 'manage_forminator_integrations',
+		'forminator-reports'                => 'manage_forminator_reports',
+		'forminator-settings'               => 'manage_forminator_settings',
 	);
 
 	/**
@@ -2312,7 +2321,7 @@ function forminator_get_accessible_user_roles() {
 	$roles = get_editable_roles();
 
 	// Allow all roles if the user is a super admin, or an administrator who can promote users.
-	if ( ( is_multisite() && is_super_admin() ) || ( in_array( 'administrator', $current_user->roles, true ) && current_user_can( 'promote_users' ) ) ) {
+	if ( forminator_can_assign_any_user_role() ) {
 		return $roles;
 	}
 
@@ -2334,6 +2343,41 @@ function forminator_get_accessible_user_roles() {
 }
 
 /**
+ * Check if the current user is a super admin, or an administrator who can promote users.
+ *
+ * @since 1.59.1
+ *
+ * @return bool
+ */
+function forminator_can_assign_any_user_role() {
+	return ( is_multisite() && is_super_admin() )
+		|| ( in_array( 'administrator', wp_get_current_user()->roles, true ) && current_user_can( 'promote_users' ) );
+}
+
+/**
+ * Check if the current user is allowed to use a role on a registration form.
+ *
+ * @since 1.59.1
+ *
+ * @param mixed $role  Role slug.
+ * @param array $roles Roles the current user can assign.
+ * @return bool
+ */
+function forminator_is_registration_role_allowed( $role, $roles ) {
+	if ( ! is_string( $role ) ) {
+		return false;
+	}
+
+	// Respect the "Don't create a user in the network's main site" option.
+	if ( 'notCreate' === $role || isset( $roles[ $role ] ) ) {
+		return true;
+	}
+
+	// A removed role grants nothing, so users who can assign every role keep access to the form.
+	return ! wp_roles()->is_role( $role ) && forminator_can_assign_any_user_role();
+}
+
+/**
  * Check registration form permissions and access.
  *
  * @param array $settings Settings.
@@ -2351,18 +2395,33 @@ function forminator_check_registration_form_permissions( $settings ) {
 		if ( isset( $settings['registration-user-role'] ) && 'conditionally' === $settings['registration-user-role'] ) {
 			if ( ! empty( $settings['user_role'] ) && is_array( $settings['user_role'] ) ) {
 				foreach ( $settings['user_role'] as $user_role ) {
-					if ( isset( $user_role['role'] ) && ! isset( $roles[ $user_role['role'] ] )
-						&& 'notCreate' !== $user_role['role'] ) { // Respect the "Don't create a user in the network's main site" option.
+					if ( isset( $user_role['role'] ) && ! forminator_is_registration_role_allowed( $user_role['role'], $roles ) ) {
 						return new WP_Error( 'invalid_user_role', $error_message );
 					}
 				}
 			}
-		} elseif ( isset( $settings['registration-role-field'] ) && ! isset( $roles[ $settings['registration-role-field'] ] )
-			&& 'notCreate' !== $settings['registration-role-field'] ) { // Respect the "Don't create a user in the network's main site" option.
+		} elseif ( isset( $settings['registration-role-field'] ) && ! forminator_is_registration_role_allowed( $settings['registration-role-field'], $roles ) ) {
 			return new WP_Error( 'invalid_user_role', $error_message );
 		}
 	}
 	return true;
+}
+
+/**
+ * Get the registration role, or the site's default role if it was removed.
+ *
+ * @since 1.59.1
+ *
+ * @param mixed $role Role slug.
+ * @return mixed
+ */
+function forminator_get_registration_role( $role ) {
+	// Keep empty values and the "Don't create a user in the network's main site" option as they are.
+	if ( ! is_string( $role ) || '' === $role || 'notCreate' === $role || wp_roles()->is_role( $role ) ) {
+		return $role;
+	}
+
+	return get_option( 'default_role', 'subscriber' );
 }
 
 /**
@@ -2406,16 +2465,18 @@ function forminator_validate_registration_form_settings( $settings ) {
 function forminator_can_approve_user_and_create_site( $signup ) {
 	$roles = forminator_get_accessible_user_roles();
 	if ( ! empty( $signup->user_data['role'] ) ) {
+		// Check the role the user will get on activation.
+		$role = forminator_get_registration_role( $signup->user_data['role'] );
 		if ( forminator_is_main_site() ) {
 			// Either the 'Don't create a user' option is chosen, or the current user has access to the required user roles.
-			if ( 'notCreate' === $signup->user_data['role'] || isset( $roles[ $signup->user_data['role'] ] ) ) { // Respect the "Don't create a user in the network's main site" option.
+			if ( 'notCreate' === $role || isset( $roles[ $role ] ) ) { // Respect the "Don't create a user in the network's main site" option.
 				$option_create_site = forminator_get_property( $signup->settings, 'site-registration' );
 				// Either the 'site-registration' option is disabled, or the current user has access to create sites.
 				if ( 'enable' !== $option_create_site || current_user_can( 'create_sites' ) ) {
 					return true;
 				}
 			}
-		} elseif ( isset( $roles[ $signup->user_data['role'] ] ) ) {
+		} elseif ( isset( $roles[ $role ] ) ) {
 			return true;
 		}
 	}

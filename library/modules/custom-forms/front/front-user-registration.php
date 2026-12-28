@@ -267,6 +267,10 @@ class Forminator_CForm_Front_User_Registration extends Forminator_User {
 	 * @return int|string|void|WP_Error
 	 */
 	public function create_user( $new_user_data, $custom_form, $entry, $is_user_signon = false ) {
+		// Use the default role if the form's role was removed from the site.
+		if ( isset( $new_user_data['role'] ) ) {
+			$new_user_data['role'] = forminator_get_registration_role( $new_user_data['role'] );
+		}
 		$new_user_data = apply_filters( 'forminator_custom_form_user_registration_before_insert', $new_user_data, $custom_form, $entry );
 
 		$user_id = wp_insert_user( $new_user_data );
@@ -880,10 +884,10 @@ class Forminator_CForm_Front_User_Registration extends Forminator_User {
 	private function get_root_role( $setting ) {
 		$registration_user_role = forminator_get_property( $setting, 'registration-user-role' );
 		if ( 'conditionally' === $registration_user_role ) {
-			return $this->conditional_user_role( $setting );
+			return forminator_get_registration_role( $this->conditional_user_role( $setting ) );
 		}
 
-		return forminator_get_property( $setting, 'registration-role-field' );
+		return forminator_get_registration_role( forminator_get_property( $setting, 'registration-role-field' ) );
 	}
 
 	/**

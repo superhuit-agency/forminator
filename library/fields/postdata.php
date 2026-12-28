@@ -1033,6 +1033,10 @@ class Forminator_Postdata extends Forminator_Field {
 
 		$post = apply_filters( 'forminator_post_data_post_info', $post, $field, $data );
 
+		// `wp_insert_post()` expects slashed data, so re-add the slash Forminator's
+		// sanitize removed before core strips a level after our filters.
+		$post = wp_slash( $post );
+
 		// trigger wp_error for is_wp_error to be correctly identified.
 		$post_id = wp_insert_post( $post, true );
 		if ( ! is_wp_error( $post_id ) ) {
@@ -1354,6 +1358,7 @@ class Forminator_Postdata extends Forminator_Field {
 				$messages .= '},' . "\n";
 			}
 			if ( $post_image_enabled ) {
+				// One object for required + extension — duplicate keys drop "required" in JSON.parse.
 				$messages .= '"' . $id . '-post-image": {' . "\n";
 
 				$required_message = apply_filters(
@@ -1363,7 +1368,8 @@ class Forminator_Postdata extends Forminator_Field {
 					$id,
 					$field
 				);
-				$messages = $messages . '"required": "' . forminator_addcslashes( $required_message ) . '",' . "\n";
+				$messages .= '"required": "' . forminator_addcslashes( $required_message ) . '",' . "\n";
+				$messages .= '"extension": "' . forminator_addcslashes( esc_html__( 'Uploaded file\'s extension is not allowed.', 'forminator' ) ) . '",' . "\n";
 
 				$messages .= '},' . "\n";
 			}
@@ -1390,8 +1396,7 @@ class Forminator_Postdata extends Forminator_Field {
 					}
 				}
 			}
-		}
-		if ( $post_image_enabled ) {
+		} elseif ( $post_image_enabled ) {
 			$messages .= '"' . $id . '-post-image": {' . "\n";
 			$messages .= '"extension": "' . forminator_addcslashes( esc_html__( 'Uploaded file\'s extension is not allowed.', 'forminator' ) ) . '",' . "\n";
 			$messages .= '},' . "\n";

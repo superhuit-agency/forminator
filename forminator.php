@@ -1,13 +1,13 @@
 <?php
 /**
  * Plugin Name: Forminator
- * Version: 1.58.6
+ * Version: 1.59.1
  * Plugin URI:  https://wpmudev.com/project/forminator/
  * Description: Build powerful, customizable forms with ease using Forminator’s drag-and-drop builder, conditional logic, payment support, real-time analytics, and seamless integrations—no coding needed.
  * Author: WPMU DEV
  * Author URI: https://wpmudev.com
  * Requires at least: 6.4
- * Tested up to: 7.1
+ * Tested up to: 7.2
  * Requires PHP: 7.4
  * Text Domain: forminator
  * Domain Path: /languages/

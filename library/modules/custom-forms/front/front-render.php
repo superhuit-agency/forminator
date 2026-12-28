@@ -198,6 +198,23 @@ class Forminator_CForm_Front extends Forminator_Render_Form {
 	}
 
 	/**
+	 * Add textarea to the tags wptexturize() skips.
+	 *
+	 * Block themes texturize the page after the form renders, which curls the quotes in draft values.
+	 *
+	 * @since 1.59.0
+	 *
+	 * @param string[] $tags HTML element names.
+	 *
+	 * @return string[]
+	 */
+	public static function add_no_texturize_textarea( $tags ) {
+		$tags[] = 'textarea';
+
+		return $tags;
+	}
+
+	/**
 	 * Display form method
 	 *
 	 * @since 1.0
@@ -274,6 +291,8 @@ class Forminator_CForm_Front extends Forminator_Render_Form {
 
 			return;
 		}
+
+		add_filter( 'no_texturize_tags', array( __CLASS__, 'add_no_texturize_textarea' ) );
 
 		if ( $this->is_breakdance_ssr_preview ) {
 			$this->render_breakdance_ssr_preview( $hide, $is_preview, self::$render_ids[ $id ] );
@@ -685,10 +704,6 @@ class Forminator_CForm_Front extends Forminator_Render_Form {
 		}
 
 		$this->load_jquery_styles( $is_ajax_load );
-
-		// todo: solve this.
-		// load buttons css.
-		wp_enqueue_style( 'buttons' );
 
 		if ( $this->has_postdata() || $this->has_editor() ) {
 			if ( ( $is_ajax_load || self::$load_wp_enqueue_editor )

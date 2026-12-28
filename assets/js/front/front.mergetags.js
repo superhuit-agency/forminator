@@ -144,9 +144,87 @@
 			}
 		},
 
+		replaceMergeTagsInHtml( html ) {
+			const container = document.createElement( 'div' );
+
+			container.innerHTML = html;
+
+			// Replace merge tags in text nodes.
+			const walker = document.createTreeWalker(
+				container,
+				NodeFilter.SHOW_TEXT
+			);
+
+			const textNodes = [];
+
+			while ( walker.nextNode() ) {
+				textNodes.push( walker.currentNode );
+			}
+
+			textNodes.forEach( function ( node ) {
+				const text = node.nodeValue;
+
+				if ( text.indexOf( '{' ) === -1 ) {
+					return;
+				}
+
+				const pattern = this.getMergeTagPattern();
+				const fragment = document.createDocumentFragment();
+				const range = document.createRange();
+				let lastIndex = 0;
+				let match;
+
+				range.selectNode( node );
+
+				while ( ( match = pattern.exec( text ) ) !== null ) {
+					const sanitizedHTML = this.sanitizeMergeTagHtml(
+						this.maybeReplaceValue( match[ 0 ] ),
+						html
+					);
+
+					fragment.appendChild(
+						document.createTextNode( text.slice( lastIndex, match.index ) )
+					);
+					fragment.appendChild(
+						range.createContextualFragment( sanitizedHTML )
+					);
+
+					lastIndex = pattern.lastIndex;
+				}
+
+				if ( 0 === lastIndex ) {
+					return;
+				}
+
+				fragment.appendChild(
+					document.createTextNode( text.slice( lastIndex ) )
+				);
+
+				node.replaceWith( fragment );
+			}, this );
+
+			// Replace merge tags in HTML attributes.
+			const elements = container.querySelectorAll( '*' );
+
+			elements.forEach( function ( element ) {
+				Array.from( element.attributes ).forEach( function (
+					attribute
+				) {
+					if ( attribute.value.indexOf( '{' ) !== -1 ) {
+						element.setAttribute(
+							attribute.name,
+							this.maybeReplaceValue( attribute.value )
+						);
+					}
+				}, this );
+			}, this );
+
+			return container.innerHTML;
+		},
+
 		replace: function ( field, $input ) {
-			var res = this.maybeReplaceValue(field.value);
-			res = this.sanitizeMergeTagHtml( res, field.value );
+			var res = this.replaceMergeTagsInHtml(field.value);
+			res = this.sanitizeMergeTagHtml( res, field.value, true );
 			$input.html(res);
 		},
 
@@ -158,9 +236,9 @@
 		 * @param {string} originalTemplate Original field template (for iframe allow-list).
 		 * @return {string}
 		 */
-		sanitizeMergeTagHtml: function ( html, originalTemplate ) {
+		sanitizeMergeTagHtml: function ( html, originalTemplate, allowDataAttr ) {
 			if ( typeof window.DOMPurify !== 'undefined' ) {
-				let config = { ADD_ATTR: [ 'target' ] };
+				let config = { ADD_ATTR: [ 'target' ], ALLOW_DATA_ATTR: !! allowDataAttr };
 				// Allow iframe tags and attributes if the original value contains iframes.
 				if ( this.hasIframes( originalTemplate ) ) {
 					config.ADD_TAGS = [ 'iframe' ];
@@ -213,14 +291,28 @@
 		},
 
 		hasIframes: function ( html ) {
-			const $temp = $('<div>').html(html);
-			return $temp.find('iframe').length > 0;
+			if ( 'string' !== typeof html || '' === html ) {
+				return false;
+			}
+
+			// Parse in an inert document. jQuery .html() would run scripts in this markup.
+			if ( typeof window.DOMParser !== 'undefined' ) {
+				var parsed = new window.DOMParser().parseFromString( html, 'text/html' );
+				return null !== parsed.querySelector( 'iframe' );
+			}
+
+			return /<iframe\b/i.test( html );
+		},
+
+		getMergeTagPattern: function () {
+			var joinedFieldTypes      = this.settings.forminatorFields.join('|');
+			var incrementFieldPattern = "(" + joinedFieldTypes + ")-\\d+";
+
+			return new RegExp('\\{(' + incrementFieldPattern + ')(\\-[0-9A-Za-z-_]+)?(\\-\\*)?\\}', 'g');
 		},
 
 		maybeReplaceValue: function (value) {
-			var joinedFieldTypes      = this.settings.forminatorFields.join('|');
-			var incrementFieldPattern = "(" + joinedFieldTypes + ")-\\d+";
-			var pattern               = new RegExp('\\{(' + incrementFieldPattern + ')(\\-[0-9A-Za-z-_]+)?(\\-\\*)?\\}', 'g');
+			var pattern               = this.getMergeTagPattern();
 			var parsedValue           = value;
 
 			var matches;
@@ -246,7 +338,7 @@
 				if ( inputName.endsWith( '-*' ) ) {
 					replace = this.get_group_field_values( lookupName );
 				} else {
-					replace = this.get_field_value( inputName );
+					replace = this.get_field_value( inputName, value );
 				}
 
 				parsedValue = parsedValue.replace(fullMatch, replace);
@@ -322,7 +414,7 @@
 			return value;
 		},
 
-		get_field_value: function (element_id) {
+		get_field_value: function ( element_id, originalTemplate ) {
 			var $element    = this.get_form_field(element_id),
 				self        = this,
 				value       = '',
@@ -331,7 +423,7 @@
 			// Check if this is a postdata field (e.g., postdata-1).
 			// Postdata fields have a wrapper div, so we check by element_id pattern first.
 			if ( element_id.indexOf('postdata-') === 0 ) {
-				return this.get_postdata_field_value(element_id);
+				return this.get_postdata_field_value( element_id, originalTemplate );
 			}
 
 			if ( $element.length === 0 ) {
@@ -445,10 +537,12 @@
 					}
 
 					value = $element.val().split('\\').pop();
-				} else if (this.field_has_inputMask($element)) {
-				$element.inputmask({'autoUnmask' : false});
-				value = $element.val();
-				$element.inputmask({'autoUnmask' : true});
+			} else if (this.field_has_inputMask($element)) {
+				const $form = this.$el.closest( 'form.forminator-ui' );
+				const $field = $form.find( 'input[name="' + element_id + '"]' ).first();
+				$field.inputmask({'autoUnmask' : false});
+				value = $field.val();
+				$field.inputmask({'autoUnmask' : true});
 			} else if ( this.field_is_phone($element) ) {
 				value = this.get_phone_value( $element );
 			} else {
@@ -476,9 +570,10 @@
 		 * Postdata fields have sub-fields like: postdata-1-post-title, postdata-1-post-content, postdata-1-post-image, etc.
 		 *
 		 * @param {string} element_id The postdata element ID (e.g., "postdata-1").
+		 * @param {string} originalTemplate Original merge-tag template. Never user content.
 		 * @return {string} The combined value of the postdata field.
 		 */
-		get_postdata_field_value: function (element_id) {
+		get_postdata_field_value: function ( element_id, originalTemplate ) {
 			var $form = this.$el,
 				parts = [];
 
@@ -512,7 +607,8 @@
 
 				if (contentVal) {
 					// Sanitize before merge-tag insertion; formatting is preserved by DOMPurify.
-					parts.push( this.sanitizeMergeTagHtml( contentVal, contentVal ) );
+					// The iframe allow-list comes from the field template, not this content.
+					parts.push( this.sanitizeMergeTagHtml( contentVal, originalTemplate || '' ) );
 				}
 			}
 

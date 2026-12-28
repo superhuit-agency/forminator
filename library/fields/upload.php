@@ -347,6 +347,43 @@ class Forminator_Upload extends Forminator_Field {
 	}
 
 	/**
+	 * Check file type
+	 *
+	 * @param string $file_name File name.
+	 * @param array  $field Field settings.
+	 *
+	 * @return array{ext: bool|string, type: bool|string}
+	 */
+	private function check_file_type( $file_name, $field = array() ) {
+		$mime_types       = array();
+		$custom_file_type = self::get_property( 'custom-files', $field, false );
+		$custom_file_type = filter_var( $custom_file_type, FILTER_VALIDATE_BOOLEAN );
+		if ( $custom_file_type ) {
+			// check custom mime.
+			$filetypes            = self::get_property( 'filetypes', $field, array(), 'array' );
+			$additional           = str_replace( '.', '', self::get_property( 'additional-type', $field, '', 'string' ) );
+			$additional_filetype  = array_map( 'trim', explode( ',', $additional ) );
+			$additional_filetypes = $this->get_additional_file_types( $additional_filetype );
+			$all_file_type        = array_merge( $filetypes, $additional_filetypes );
+			foreach ( $all_file_type as $filetype ) {
+				// Mime type format = Key is the file extension with value as the mime type.
+				$mime_types[ $filetype ] = $filetype;
+			}
+		}
+		$mime_types = forminator_allowed_mime_types( $mime_types, false );
+		/**
+		 * Filter mime types to be used as validation
+		 *
+		 * @since 1.6
+		 *
+		 * @param array $mime_types return null/empty array to use default WP file types @see https://codex.wordpress.org/Plugin_API/Filter_Reference/upload_mimes.
+		 * @param array $field
+		 */
+		$mime_types = apply_filters( 'forminator_upload_field_mime_types', $mime_types, $field );
+		return wp_check_filetype( $file_name, $mime_types );
+	}
+
+	/**
 	 * Handle file upload
 	 *
 	 * @since 1.6 copied from Forminator_Front_Action
@@ -370,7 +407,6 @@ class Forminator_Upload extends Forminator_Field {
 		$use_library           = self::get_property( 'use_library', $field, false );
 		$file_type             = self::get_property( 'file-type', $field, 'single' );
 		$use_library           = filter_var( $use_library, FILTER_VALIDATE_BOOLEAN );
-		$mime_types            = array();
 		$additional_mime_types = array();
 
 		if ( empty( $upload_limit ) ) {
@@ -380,16 +416,9 @@ class Forminator_Upload extends Forminator_Field {
 		$custom_file_type = filter_var( $custom_file_type, FILTER_VALIDATE_BOOLEAN );
 		if ( $custom_file_type ) {
 			// check custom mime.
-			$filetypes             = self::get_property( 'filetypes', $field, array(), 'array' );
 			$additional            = str_replace( '.', '', self::get_property( 'additional-type', $field, '', 'string' ) );
 			$additional_filetype   = array_map( 'trim', explode( ',', $additional ) );
-			$additional_filetypes  = $this->get_additional_file_types( $additional_filetype );
 			$additional_mime_types = $this->get_additional_file_mime_types( $additional_filetype );
-			$all_file_type         = array_merge( $filetypes, $additional_filetypes );
-			foreach ( $all_file_type as $filetype ) {
-				// Mime type format = Key is the file extension with value as the mime type.
-				$mime_types[ $filetype ] = $filetype;
-			}
 		}
 
 		$file_object = array();
@@ -400,18 +429,9 @@ class Forminator_Upload extends Forminator_Field {
 		}
 		if ( ! empty( $file_object ) ) {
 			if ( isset( $file_object['name'] ) && ! empty( $file_object['name'] ) ) {
-				$file_name  = wp_generate_password( 12, false, false ) . '-' . sanitize_file_name( $file_object['name'] );
-				$mime_types = forminator_allowed_mime_types( $mime_types, false );
-				/**
-				 * Filter mime types to be used as validation
-				 *
-				 * @since 1.6
-				 *
-				 * @param array $mime_types return null/empty array to use default WP file types @see https://codex.wordpress.org/Plugin_API/Filter_Reference/upload_mimes.
-				 * @param array $field
-				 */
-				$mime_types     = apply_filters( 'forminator_upload_field_mime_types', $mime_types, $field );
-				$valid          = wp_check_filetype( $file_name, $mime_types );
+				$file_name = wp_generate_password( 12, false, false ) . '-' . sanitize_file_name( $file_object['name'] );
+				$valid     = $this->check_file_type( $file_name, $field );
+
 				$ext            = pathinfo( $file_name, PATHINFO_EXTENSION );
 				$file_base_name = pathinfo( $file_name, PATHINFO_FILENAME );
 
@@ -710,11 +730,13 @@ class Forminator_Upload extends Forminator_Field {
 							Forminator_Upload_Access::revoke_from_upload( $upload );
 
 							$upload_id = 0;
-							if ( $use_library ) {
+							$file_info = $use_library ? $this->check_file_type( $filename, $field_array ) : array( 'ext' => false );
+							if ( $use_library && false !== $file_info['ext'] ) {
+								$file_mime = $this->get_mime_type( $file_path );
 								$upload_id = wp_insert_attachment(
 									array(
 										'guid'           => $file_url,
-										'post_mime_type' => $upload['mime_type'],
+										'post_mime_type' => $file_mime,
 										'post_title'     => preg_replace( '/\.[^.]+$/', '', $filename ),
 										'post_content'   => '',
 										'post_status'    => 'inherit',

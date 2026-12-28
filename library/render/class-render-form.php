@@ -1567,6 +1567,11 @@ abstract class Forminator_Render_Form {
 
 		$id                        = (string) (int) $this->model->id;
 		$this->last_submitted_data = Forminator_Core::sanitize_array( $_POST ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$last_submit_json          = wp_json_encode( $this->last_submitted_data );
+		if ( ! is_string( $last_submit_json ) ) {
+			$this->last_submitted_data = array();
+			$last_submit_json          = '[]';
+		}
 		// if rendered on Preview, the array is empty and sometimes PHP notices show up.
 		if ( $this->is_admin && ( empty( self::$render_ids ) || ! $id ) ) {
 			self::$render_ids[ $id ] = 0;
@@ -1589,6 +1594,8 @@ abstract class Forminator_Render_Form {
 			'is_preview'       => $is_preview,
 			'preview_data'     => $preview_data,
 			'last_submit_data' => $this->last_submitted_data,
+			'last_submit_json' => $last_submit_json,
+			'last_submit_hash' => self::last_submit_data_hash( $last_submit_json ),
 			'nonce'            => wp_create_nonce( $is_preview ? 'forminator_load_module_preview' : 'forminator_load_module' ),
 			'extra'            => array(
 				'_wp_http_referer' => Forminator_Core::sanitize_text_field( $_SERVER['REQUEST_URI'] ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
@@ -1662,6 +1669,47 @@ abstract class Forminator_Render_Form {
 	}
 
 	/**
+	 * Signature for the last-submit JSON embedded in the AJAX loader.
+	 *
+	 * @since 1.59.0
+	 *
+	 * @param string $json JSON payload.
+	 *
+	 * @return string
+	 */
+	private static function last_submit_data_hash( $json ) {
+		return hash_hmac( 'sha256', $json, wp_salt( 'auth' ) );
+	}
+
+	/**
+	 * Restore last submit data only when it matches the signature from render time.
+	 *
+	 * A public AJAX load must not apply field values the client invented. The page
+	 * render signs the JSON it embeds, and the loader posts that same string back.
+	 *
+	 * @since 1.59.0
+	 *
+	 * @param mixed  $json Signed JSON.
+	 * @param string $hash Signature.
+	 *
+	 * @return array
+	 */
+	private static function verified_last_submit_data( $json, $hash ) {
+		if ( ! is_string( $json ) || ! is_string( $hash ) || '' === $json || '' === $hash ) {
+			return array();
+		}
+
+		$expected = self::last_submit_data_hash( $json );
+		if ( ! hash_equals( $expected, $hash ) ) {
+			return array();
+		}
+
+		$decoded = json_decode( $json, true );
+
+		return is_array( $decoded ) ? $decoded : array();
+	}
+
+	/**
 	 * Ajax handler to load module
 	 *
 	 * @since 1.6.1
@@ -1694,7 +1742,9 @@ abstract class Forminator_Render_Form {
 		}
 		$id               = filter_input( INPUT_POST, 'id', FILTER_VALIDATE_INT );
 		$type             = Forminator_Core::sanitize_text_field( 'type' );
-		$last_submit_data = isset( $_POST['last_submit_data'] ) ? Forminator_Core::sanitize_array( $_POST['last_submit_data'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		$last_submit_json = isset( $_POST['last_submit_json'] ) ? wp_unslash( $_POST['last_submit_json'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- Signature is checked before the JSON is decoded.
+		$last_submit_hash = Forminator_Core::sanitize_text_field( 'last_submit_hash' );
+		$last_submit_data = self::verified_last_submit_data( $last_submit_json, $last_submit_hash );
 		$extra            = isset( $_POST['extra'] ) ? Forminator_Core::sanitize_array( $_POST['extra'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 		$has_lead         = Forminator_Core::sanitize_text_field( 'has_lead' );
 		$leads_id         = filter_input( INPUT_POST, 'leads_id', FILTER_VALIDATE_INT );
@@ -1916,6 +1966,7 @@ abstract class Forminator_Render_Form {
 			}
 		}
 
+		// Client-supplied last_submit_data is ignored. Only the signed payload is applied.
 		if ( ! empty( $last_submit_data ) && is_array( $last_submit_data ) ) {
 			$_POST = $last_submit_data;
 		}
@@ -2131,6 +2182,11 @@ abstract class Forminator_Render_Form {
 
 	/**
 	 * Set draft_data
+	 *
+	 * Security scan false positive. Numeric draft ids are ignored. The draft id is the random
+	 * secret issued to the visitor who saved the draft, and it is accepted only for this form
+	 * while the entry is still a draft. delete_previous_draft() deletes only a draft of the
+	 * form being submitted.
 	 *
 	 * @param bool $is_draft_enabled Is draft enabled.
 	 *

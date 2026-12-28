@@ -1046,6 +1046,11 @@ class Forminator_Quiz_Front_Action extends Forminator_Front_Action {
 	/**
 	 * Save entry
 	 *
+	 * Security scan false positive. submit_quizzes() already rejects a request entry id
+	 * unless the quiz has a lead, the entry belongs to this quiz, it is still unsubmitted,
+	 * and is_entry_owner() matches the stored entry_token. This method is only reached
+	 * after that check.
+	 *
 	 * @since 1.0
 	 * @since 1.2 return entry id on success, or false on fail
 	 * @since 1.6.2 change 1st arg from form_id to quiz model

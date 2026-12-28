@@ -154,6 +154,7 @@ class Forminator_Admin {
 		// Admin pages.
 		include_once forminator_plugin_dir() . 'admin/pages/dashboard-page.php';
 		include_once forminator_plugin_dir() . 'admin/pages/entries-page.php';
+		include_once forminator_plugin_dir() . 'admin/pages/submission-views-page.php';
 		include_once forminator_plugin_dir() . 'admin/pages/integrations-page.php';
 		include_once forminator_plugin_dir() . 'admin/pages/settings-page.php';
 		include_once forminator_plugin_dir() . 'admin/pages/addons-page.php';
@@ -296,6 +297,30 @@ class Forminator_Admin {
 			'common/entries',
 			esc_html__( 'Forminator Submissions', 'forminator' ),
 			esc_html__( 'Submissions', 'forminator' ),
+			'forminator'
+		);
+	}
+
+	/**
+	 * Add Views page
+	 *
+	 * @since 1.59.0
+	 */
+	public function add_submission_views_page() {
+		add_action( 'admin_menu', array( $this, 'init_submission_views_page' ) );
+	}
+
+	/**
+	 * Initialize Views page
+	 *
+	 * @since 1.59.0
+	 */
+	public function init_submission_views_page() {
+		$this->pages['forminator-submission-views'] = new Forminator_Submission_Views_Page(
+			'forminator-submission-views',
+			'submission-views',
+			esc_html__( 'Form Views', 'forminator' ),
+			esc_html__( 'Form Views', 'forminator' ),
 			'forminator'
 		);
 	}
